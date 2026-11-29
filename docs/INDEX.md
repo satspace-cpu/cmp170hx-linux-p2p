@@ -12,13 +12,14 @@ This repository is intended to be a practical map for CMP 170HX owners, from a n
 2. **PCIe x4 → x16 hardware modification** — [`PCIE-X16-HARDWARE-MOD.md`](PCIE-X16-HARDWARE-MOD.md) / [Русский](PCIE-X16-HARDWARE-MOD.ru.md)
 3. **Tune and validate with 170tune** — [`170TUNE.md`](170TUNE.md)
 4. **Hardware-unlocked 80 GiB cards: build the driver and enable P2P safely** — [`CMP170HX-80GB-DRIVER-P2P.md`](CMP170HX-80GB-DRIVER-P2P.md) / [Русский](CMP170HX-80GB-DRIVER-P2P.ru.md)
-5. **64 GiB cards: install and verify Static BAR1 P2P** — [`STATIC-BAR1-P2P.md`](STATIC-BAR1-P2P.md) / [Русский](STATIC-BAR1-P2P.ru.md)
-6. **See the measured NUMA/root-complex impact on Static BAR1 P2P** — [`STATIC-BAR1-P2P.md#three-gpu-numa-root-complex`](STATIC-BAR1-P2P.md#three-gpu-numa-root-complex) / [Русский](STATIC-BAR1-P2P.ru.md#three-gpu-numa-root-complex)
-7. **Diagnose and exclude a physical HBM page** — [`HBM-PAGE-RETIREMENT.md`](HBM-PAGE-RETIREMENT.md) / [Русский](HBM-PAGE-RETIREMENT.ru.md)
-8. **Understand the historical mailbox investigation** — [`P2P-EXPLAINED.md`](P2P-EXPLAINED.md)
-9. **Compare P2P implementations and limits** — [`P2P-ALTERNATIVE-PATHS.md`](P2P-ALTERNATIVE-PATHS.md) / [Русский](P2P-ALTERNATIVE-PATHS.ru.md)
-10. **See measured results** — [`BENCHMARKS.md`](BENCHMARKS.md)
-11. **Troubleshoot** — [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md)
+5. **Hardware-unlocked 80 GiB cards: enable and verify 128 GiB BAR1** — [`BAR1-128GB-80GB.md`](BAR1-128GB-80GB.md) / [Русский](BAR1-128GB-80GB.ru.md)
+6. **64 GiB cards: install and verify Static BAR1 P2P** — [`STATIC-BAR1-P2P.md`](STATIC-BAR1-P2P.md) / [Русский](STATIC-BAR1-P2P.ru.md)
+7. **See the measured NUMA/root-complex impact on Static BAR1 P2P** — [`STATIC-BAR1-P2P.md#three-gpu-numa-root-complex`](STATIC-BAR1-P2P.md#three-gpu-numa-root-complex) / [Русский](STATIC-BAR1-P2P.ru.md#three-gpu-numa-root-complex)
+8. **Diagnose and exclude a physical HBM page** — [`HBM-PAGE-RETIREMENT.md`](HBM-PAGE-RETIREMENT.md) / [Русский](HBM-PAGE-RETIREMENT.ru.md)
+9. **Understand the historical mailbox investigation** — [`P2P-EXPLAINED.md`](P2P-EXPLAINED.md)
+10. **Compare P2P implementations and limits** — [`P2P-ALTERNATIVE-PATHS.md`](P2P-ALTERNATIVE-PATHS.md) / [Русский](P2P-ALTERNATIVE-PATHS.ru.md)
+11. **See measured results** — [`BENCHMARKS.md`](BENCHMARKS.md)
+12. **Troubleshoot** — [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md)
 
 ## Frontier / research
 
@@ -27,16 +28,20 @@ This repository is intended to be a practical map for CMP 170HX owners, from a n
 
 Current project status: Gen4 x16 (16 GT/s) is reproduced on four hardware-unlocked 80 GiB CMP 170HX cards. Pinned H2D is 24.17–24.38 GiB/s; all 12 directed P2P pairs work, with 46.84–48.50 GB/s bidirectional bandwidth. The enabled boot service restored all four Gen4 links and 47.18–49.11 GB/s P2P after reboot.
 
+On November 30, 2026, all four cards were also validated with a 128 GiB BAR1 (`131072 MiB` in NVML). Gen4 x16 and all P2P pairs remained functional; the post-BAR128 CUDA sample measured 25.36–25.96 GB/s one-way, 47.59–48.88 GB/s bidirectional, and 2.19–2.26 us GPU latency.
+
 ## P2P implementations tracked here
 
 ### Hardware-unlocked 80 GiB path — verified companion design
 
 The 80 GiB configuration uses a dedicated `20c2-hw80` NVIDIA driver profile
-plus a minimal `gpu-unlock 3.0.0-beta` companion. It does not resize BAR1 and
-must not be mixed with the 64 GiB Static BAR1 module options. Peer copy, direct
-SM remote read and direct SM remote write passed in both directions.
+plus a minimal `gpu-unlock 3.0.0-beta` companion. The original profile does not
+resize BAR1 and must not be mixed with the 64 GiB Static BAR1 module options.
+An optional, separately documented early-kernel BAR128 path now exposes a full
+128 GiB window per card. Peer copy, direct SM remote read and direct SM remote
+write passed in both directions.
 
-See [`CMP170HX-80GB-DRIVER-P2P.md`](CMP170HX-80GB-DRIVER-P2P.md) / [Русский](CMP170HX-80GB-DRIVER-P2P.ru.md).
+See [`CMP170HX-80GB-DRIVER-P2P.md`](CMP170HX-80GB-DRIVER-P2P.md) / [Русский](CMP170HX-80GB-DRIVER-P2P.ru.md), and [`BAR1-128GB-80GB.md`](BAR1-128GB-80GB.md) / [Русский](BAR1-128GB-80GB.ru.md).
 
 ### Static BAR1 path — verified for 64 GiB
 
@@ -72,3 +77,4 @@ See [`P2P-ALTERNATIVE-PATHS.md`](P2P-ALTERNATIVE-PATHS.md) before choosing a pro
 - <https://github.com/aikitoria/open-gpu-kernel-modules>
 
 The goal of this repository is to preserve links, known-good procedures, contradictory results, and real measurements without pretending that every experimental method is universally reproducible.
+
