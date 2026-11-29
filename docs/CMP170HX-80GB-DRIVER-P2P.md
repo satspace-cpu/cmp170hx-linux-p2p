@@ -13,9 +13,11 @@ The design deliberately separates responsibilities:
 - A dedicated NVIDIA Open Kernel Modules `610.57.04` build owns the 80 GiB geometry and CUDA operation.
 - A minimal companion module based on `gpu-unlock 3.0.0-beta` enables P2P permissions and exports HBM temperatures, but **does not change memory geometry, BAR1, PCIe policy, ECC, InfoROM or clocks**.
 
-> Do not install the standard `8gb` profile over a hardware-unlocked 80 GiB card: the public cmpunlocker profile targets 64 GiB. Do not enable Static BAR1 for this setup either. A 64 GiB BAR1 combined with an 80 GiB framebuffer caused the driver and `nvidia-smi` to hang on our host.
+> Do not install the standard `8gb` profile over a hardware-unlocked 80 GiB card: the public cmpunlocker profile targets 64 GiB. Do not enable the old 64 GiB Static BAR1 path either; with an 80 GiB framebuffer it caused the driver and `nvidia-smi` to hang. A separate early-kernel **128 GiB BAR1** path was validated later and is documented in the [new BAR128 guide](BAR1-128GB-80GB.md).
 
 > **November 26, 2026 update:** the same separated 80 GiB/P2P architecture has now been validated at PCIe Gen4 x16 on four `20c2` cards. The P2P companion was not changed. See the [full Gen4 driver path, boot automation, measurements and graphs](PCIE-GEN4-2026-11-22.md).
+
+> **November 30, 2026 update:** all four cards now expose a `131072 MiB` BAR1 each. All 12 P2P pairs remain functional, measuring 25.36–25.96 GB/s one-way and 47.59–48.88 GB/s bidirectional. See the [encodings, kernel changes, build, verification and rollback procedure](BAR1-128GB-80GB.md).
 
 ## Verified result
 
@@ -296,3 +298,4 @@ Do not respond to a hang by adding more register writes, Static BAR1, VBIOS flas
 - [gpu-unlock 3.0.0-beta](https://github.com/Zagitta/gpu-unlock/tree/3.0.0-beta)
 - [Verified Static BAR1 for 64 GiB](STATIC-BAR1-P2P.md)
 - [HBM page diagnosis and retirement](HBM-PAGE-RETIREMENT.md)
+
