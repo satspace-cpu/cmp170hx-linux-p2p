@@ -6,6 +6,8 @@
 
 **New (2026-11-26): [PCIe Gen4 x16 on 4× 80 GiB CMP 170HX: driver path, real measurements and graphs](docs/PCIE-GEN4-2026-11-22.md) · [Русская версия](docs/PCIE-GEN4-2026-11-22.ru.md).** All four cards train at 16 GT/s x16; pinned H2D reaches 24.17–24.38 GiB/s and bidirectional CUDA P2P reaches 46.84–48.50 GB/s. The boot service reproduced Gen4 and 47.18–49.11 GB/s P2P after reboot.
 
+**New (2026-11-30): [128 GiB BAR1 on each of 4× hardware-unlocked 80 GiB CMP 170HX](docs/BAR1-128GB-80GB.md) · [Русский](docs/BAR1-128GB-80GB.ru.md).** Linux and NVML report `131072 MiB` BAR1 per card; Gen4 x16 and all 12 P2P pairs remain functional, with 47.59–48.88 GB/s bidirectional bandwidth.
+
 [Русская версия](README.ru.md) · **[80 GiB driver + P2P](docs/CMP170HX-80GB-DRIVER-P2P.md)** · [Physical x4→x16 mod](docs/PCIE-X16-HARDWARE-MOD.md) · [Benchmarks](docs/BENCHMARKS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 A beginner-friendly end-to-end guide for NVIDIA CMP 170HX owners.
@@ -180,6 +182,7 @@ blacklist procedure documented here:
 - **[Русская инструкция x4 → x16](docs/PCIE-X16-HARDWARE-MOD.ru.md)**
 - [PCIe Gen3 research/status](docs/PCIE-GEN3-STATUS.md)
 - **[80 GiB hardware-unlocked driver + P2P](docs/CMP170HX-80GB-DRIVER-P2P.md)** · [Русский](docs/CMP170HX-80GB-DRIVER-P2P.ru.md)
+- **[128 GiB BAR1 for hardware-unlocked 80 GiB cards](docs/BAR1-128GB-80GB.md)** · [Русский](docs/BAR1-128GB-80GB.ru.md)
 - [Verified Static BAR1 P2P](docs/STATIC-BAR1-P2P.md)
 - [Проверенный Static BAR1 P2P](docs/STATIC-BAR1-P2P.ru.md)
 - [HBM page diagnosis / retirement](docs/HBM-PAGE-RETIREMENT.md) · [Русский](docs/HBM-PAGE-RETIREMENT.ru.md)
@@ -197,3 +200,4 @@ blacklist procedure documented here:
 ## Experimental status
 
 The complete result has currently been validated on one dual-CMP 170HX system. Other driver versions, kernels, motherboards, card revisions and PCIe topologies may behave differently.
+
