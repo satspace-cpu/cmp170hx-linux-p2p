@@ -6,6 +6,8 @@
 
 **Новое (26.11.2026): [PCIe Gen4 x16 на 4× CMP 170HX по 80 ГиБ — драйверный путь, реальные измерения и графики](docs/PCIE-GEN4-2026-11-22.ru.md) · [English](docs/PCIE-GEN4-2026-11-22.md).** Все четыре карты работают 16 GT/s x16; pinned H2D достигает 24.17–24.38 GiB/s, двунаправленный CUDA P2P — 46.84–48.50 GB/s. После перезагрузки служба автоматически восстановила Gen4 и P2P 47.18–49.11 GB/s.
 
+**Новое (30.11.2026): [BAR1 128 ГиБ на каждой из 4× аппаратных 80-ГиБ CMP 170HX](docs/BAR1-128GB-80GB.ru.md) · [English](docs/BAR1-128GB-80GB.md).** Linux и NVML подтверждают `131072 MiB` BAR1 на карту; Gen4 x16 и все 12 P2P-пар сохранены, двунаправленная скорость — 47.59–48.88 GB/s.
+
 [English](README.md) · **[Драйвер и P2P для аппаратных 80 ГиБ](docs/CMP170HX-80GB-DRIVER-P2P.ru.md)** · [Тесты](docs/BENCHMARKS.md) · [Решение проблем](docs/TROUBLESHOOTING.md)
 
 Это пошаговая инструкция для человека, который только купил NVIDIA CMP 170HX и хочет пройти весь путь без необходимости разбираться в исходниках драйвера с нуля.
@@ -430,6 +432,7 @@ page retirement недоступны, используйте процедуру 
 # Полезные файлы
 
 - **[Аппаратные 80 ГиБ: драйвер 610.57.04, P2P и температуры HBM](docs/CMP170HX-80GB-DRIVER-P2P.ru.md)** · [English](docs/CMP170HX-80GB-DRIVER-P2P.md)
+- **[BAR1 128 ГиБ для аппаратных 80-ГиБ карт](docs/BAR1-128GB-80GB.ru.md)** · [English](docs/BAR1-128GB-80GB.md)
 - [Разлочка](docs/UNLOCK.md)
 - [170tune](docs/170TUNE.md)
 - [Установка/проверка P2P](docs/INSTALL.md)
@@ -474,3 +477,4 @@ bash scripts/collect-debug-info.sh
 ## Лицензия
 
 Наша документация и наши скрипты распространяются под [MIT License](LICENSE). Исходники NVIDIA и Open GPU Kernel Modules остаются под лицензиями соответствующих upstream-проектов.
+
