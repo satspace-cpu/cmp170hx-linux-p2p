@@ -1,0 +1,46 @@
+CMP 170HX server 19 — post-BAR128 CUDA P2P result
+Date: 2026-11-30
+Rechecked read-only state: 2026-12-07
+
+Kernel: 7.0.12-cmp170bar128test
+Driver: NVIDIA 610.57.04
+GPU: 4x NVIDIA CMP 170HX, 81920 MiB each
+PCIe: Gen4 x16, LnkSta 16GT/s x16 on all four endpoints
+BAR1: 131072 MiB per GPU
+
+P2P Connectivity Matrix
+     D\D     0     1     2     3
+     0       1     1     1     1
+     1       1     1     1     1
+     2       1     1     1     1
+     3       1     1     1     1
+
+Unidirectional P2P=Enabled Bandwidth (P2P Writes) Matrix (GB/s)
+   D\D     0      1      2      3
+     0 1917.18  25.36  25.67  25.54
+     1  25.96 1948.25  25.80  25.61
+     2  25.64  25.69 1943.41  25.92
+     3  25.61  25.72  25.69 1948.25
+
+Bidirectional P2P=Enabled Bandwidth Matrix (GB/s)
+   D\D     0      1      2      3
+     0 1950.69  47.59  48.88  48.12
+     1  47.74 1951.91  47.71  48.05
+     2  48.66  47.61 1951.91  48.02
+     3  48.13  47.65  48.20 1945.83
+
+P2P=Enabled Latency (P2P Writes) Matrix (us)
+   GPU     0      1      2      3
+     0   2.03   2.26   2.24   2.22
+     1   2.23   1.98   2.23   2.19
+     2   2.26   2.25   2.11   2.22
+     3   2.22   2.20   2.21   1.99
+
+Summary across peer pairs only:
+one-way:       25.36-25.96 GB/s
+bidirectional: 47.59-48.88 GB/s
+GPU latency:   2.19-2.26 us
+
+Note: nvidia-smi can display Gen3 with this custom RM/GSP stack. The physical
+link was verified with lspci and reports 16GT/s x16 on every card.
+
