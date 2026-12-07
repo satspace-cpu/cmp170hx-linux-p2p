@@ -4,9 +4,35 @@
 >
 > 🛠️ **CMP 170HX modification service in Russia:** [Avito service listing](https://www.avito.ru/voronezh/nastolnye_kompyutery/nvidia_cmp_170hx_anlok_80_gig_gen4_sm_do_128_8437550194)
 
-> **UPDATE — 2026-11-22:** This is a **historical snapshot from 2026-08-19**, not the current state. We have now reproduced **Gen3 x16 (8 GT/s)** on two project-owned 80 GiB CMP 170HX cards and published five-run P2P measurements. Gen4 is still pending. See the [current Gen3/Gen4 report](PCIE-GEN4-2026-11-22.md) ([Russian](PCIE-GEN4-2026-11-22.ru.md)).
+> **UPDATE — 2026-12-07:** This is a **historical snapshot from 2026-08-19**. The current server 19 configuration uses four hardware-unlocked 80 GiB CMP 170HX cards, all trained at **Gen4 x16 (16 GT/s)**, with a **128 GiB BAR1 per card** and CUDA P2P available across all 12 directed pairs. See the [current Gen4 report](PCIE-GEN4-2026-11-22.md), [80 GiB driver + P2P](CMP170HX-80GB-DRIVER-P2P.md), and [128 GiB BAR1](BAR1-128GB-80GB.md).
 
-> **Status: UNSOLVED / research only.** As of the public sources checked on 2026-08-19, we found no reproducible CMP 170HX capture with `LnkSta: Speed 8GT/s` (Gen3) or `16GT/s` (Gen4). Capability advertisement is not the same as a trained link.
+> **Historical status on 2026-08-19: UNSOLVED / research only.** This statement no longer describes the current project server and is retained for chronology.
+
+## Current server 19 status
+
+Read-only state rechecked on December 7, 2026:
+
+```text
+Kernel:               7.0.12-cmp170bar128test
+Driver:               NVIDIA 610.57.04, dedicated 20c2-hw80 profile
+GPU:                  4× CMP 170HX, 81920 MiB each
+PCIe:                 16 GT/s x16 on all four cards (lspci LnkSta)
+BAR1:                 131072 MiB per card
+nvidia-smi topo P2P:  OK across all 12 directed pairs
+```
+
+Latest full `p2pBandwidthLatencyTest` after BAR128 deployment:
+
+```text
+one-way P2P:          25.36–25.96 GB/s
+bidirectional P2P:    47.59–48.88 GB/s
+GPU peer latency:     2.19–2.26 us
+```
+
+This custom RM build can report Gen3 in `nvidia-smi` because of a cached RM/GSP
+field. The physical-link authority is `lspci`; every endpoint reports
+`LnkSta: Speed 16GT/s, Width x16`. The measured P2P bandwidth is also consistent
+with Gen4 x16.
 
 This page collects the public Gen3/Gen4 work in one place so new experiments do not repeat already-disproved ideas.
 
@@ -21,7 +47,7 @@ Also useful:
 
 ---
 
-## Status at a glance
+## Historical status at a glance — 2026-08-19
 
 | Generation | Signalling rate | CMP 170HX status |
 |---|---:|---|
@@ -30,7 +56,7 @@ Also useful:
 | Gen3 | 8.0 GT/s | **Unsolved** — advertisement has been demonstrated, actual 8 GT/s training has not |
 | Gen4 | 16.0 GT/s | **Unsolved** |
 
-PCIe **generation** and **width** are independent. The 24-capacitor hardware modification can restore x16 width, but it does not unlock Gen3. Our cards currently demonstrate Gen2 x16.
+PCIe **generation** and **width** are independent. The 24-capacitor hardware modification restores x16 width, but does not itself unlock Gen3/Gen4. The table above reflects the August 2026 research state; the current server 19 result is Gen4 x16.
 
 ---
 
@@ -213,3 +239,4 @@ So the useful news is:
 - **the actual 8 GT/s link remains an open problem in the public record we found**.
 
 If someone has a newer branch, log or screenshot with `LnkSta: Speed 8GT/s`, please open an issue in this repository. That is exactly the evidence we want to preserve and reproduce.
+
