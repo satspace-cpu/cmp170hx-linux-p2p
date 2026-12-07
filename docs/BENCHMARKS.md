@@ -199,3 +199,24 @@ The project server trained four hardware-unlocked 80 GiB CMP 170HX `10de:20c2` c
 After reboot, `cmp170-gen4.service` restored all four Gen4 x16 links and bidirectional P2P measured **47.18–49.11 GB/s**. No new NVRM Xid, uncorrectable AER or PCIe Bus Error was observed.
 
 See the [full bilingual Gen4 report](PCIE-GEN4-2026-11-22.md), [host-transfer graph](images/gen4-host-bandwidth-80gb-2026-11-26.svg), [P2P graph](images/gen4-p2p-80gb-2026-11-26.svg), and [raw output](../results/gen4-80gb-4gpu-2026-11-26.txt).
+
+## Four-GPU Gen4 x16, 80 GiB driver and 128 GiB BAR1 — 2026-11-30
+
+After deploying kernel `7.0.12-cmp170bar128test`, NVIDIA `610.57.04`, the
+dedicated `20c2-hw80` profile, and a 128 GiB BAR1 per GPU, all 12 directed P2P
+pairs remained available:
+
+```text
+one-way P2P:          25.36–25.96 GB/s
+bidirectional P2P:    47.59–48.88 GB/s
+GPU peer latency:     2.19–2.26 us
+```
+
+The read-only state was rechecked on December 7: four `81920 MiB` GPUs, four
+`131072 MiB` BAR1 windows, `LnkSta: Speed 16GT/s, Width x16` on every endpoint,
+and `nvidia-smi topo -p2p r` returned `OK` for all 12 pairs. The patched RM may
+display Gen3 in `nvidia-smi`; physical link state is taken from `lspci`.
+
+See the [BAR128 implementation guide](BAR1-128GB-80GB.md) and
+[raw CUDA P2P output](../results/gen4-bar128-80gb-4gpu-2026-11-30.txt).
+
