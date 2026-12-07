@@ -21,27 +21,33 @@
 
 ## Что проверено
 
-Стенд, на котором получен результат:
+Текущий стенд server 19, повторно проверенный 7 декабря 2026 года:
 
-- Ubuntu, ядро `7.0.0-42-generic`;
-- NVIDIA Open Kernel Modules `610.57.04`;
-- 2× CMP 170HX `10de:20c2`, аппаратно разблокированные до `81920 MiB`;
-- PCIe Gen2 x16;
-- P2P в обе стороны;
-- HBM stack sensors A–E и показатель `Hottest`;
-- без новых NVIDIA Xid и PCIe AER после тестов.
+- Ubuntu, ядро `7.0.12-cmp170bar128test`;
+- NVIDIA Open Kernel Modules `610.57.04`, профиль `20c2-hw80`;
+- 4× CMP 170HX `10de:20c2`, аппаратно разблокированные до `81920 MiB`;
+- PCIe Gen4 x16: `LnkSta: Speed 16GT/s, Width x16` на каждой карте;
+- BAR1 `131072 MiB` на каждой карте;
+- P2P read/write во всех 12 направленных парах;
+- HBM stack sensors A–E и показатель `Hottest`.
 
 Проверенные результаты P2P:
 
 ```text
-nvidia-smi topo -p2p r/w: OK в обе стороны
-cudaMemcpyPeer:           PASS в обе стороны
-SM remote read:           PASS в обе стороны
-SM remote write:          PASS в обе стороны
-Одно направление:         5.28–5.30 GB/s
-Два направления:          10.27 GB/s
-GPU latency:              1.80–1.81 us
+nvidia-smi topo -p2p r/w: OK, все 12 направленных пар
+cudaMemcpyPeer:           PASS
+SM remote read/write:     PASS
+Одно направление:         25.36–25.96 GB/s
+Два направления:          47.59–48.88 GB/s
+GPU latency:              2.19–2.26 us
 ```
+
+[Полная матрица последнего CUDA P2P-теста](../results/gen4-bar128-80gb-4gpu-2026-11-30.txt).
+
+Первичная двухкарточная проверка Gen2 x16 давала 5.28–5.30 GB/s в одну сторону
+и 10.27 GB/s bidirectional; она остаётся исторической базовой точкой. Для
+текущего состояния физическую скорость проверяйте через `lspci`: патченный RM
+может отображать Gen3 в `nvidia-smi`, хотя endpoint реально обучен на Gen4 x16.
 
 ## 1. Обязательные условия и резервная копия
 
@@ -297,4 +303,5 @@ cmp-hbm-temp
 - [gpu-unlock 3.0.0-beta](https://github.com/Zagitta/gpu-unlock/tree/3.0.0-beta)
 - [Проверенный Static BAR1 для 64 ГиБ](STATIC-BAR1-P2P.ru.md)
 - [Диагностика и исключение дефектной страницы HBM](HBM-PAGE-RETIREMENT.ru.md)
+
 
