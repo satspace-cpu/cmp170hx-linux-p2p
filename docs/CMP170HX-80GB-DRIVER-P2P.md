@@ -21,27 +21,33 @@ The design deliberately separates responsibilities:
 
 ## Verified result
 
-Tested host:
+Current server 19 state, rechecked on December 7, 2026:
 
-- Ubuntu, kernel `7.0.0-42-generic`;
-- NVIDIA Open Kernel Modules `610.57.04`;
-- 2× hardware-unlocked CMP 170HX `10de:20c2`, each reporting `81920 MiB`;
-- PCIe Gen2 x16;
-- bidirectional P2P;
-- HBM stack sensors A–E and `Hottest`;
-- no new NVIDIA Xid or PCIe AER after testing.
+- Ubuntu, kernel `7.0.12-cmp170bar128test`;
+- NVIDIA Open Kernel Modules `610.57.04`, `20c2-hw80` profile;
+- 4× hardware-unlocked CMP 170HX `10de:20c2`, each reporting `81920 MiB`;
+- PCIe Gen4 x16: `LnkSta: Speed 16GT/s, Width x16` on every card;
+- `131072 MiB` BAR1 per card;
+- P2P read/write across all 12 directed pairs;
+- HBM stack sensors A–E and `Hottest`.
 
 Measured P2P result:
 
 ```text
-nvidia-smi topo -p2p r/w: OK both ways
-cudaMemcpyPeer:           PASS both ways
-SM remote read:           PASS both ways
-SM remote write:          PASS both ways
-One-way bandwidth:        5.28–5.30 GB/s
-Bidirectional bandwidth:  10.27 GB/s
-GPU latency:              1.80–1.81 us
+nvidia-smi topo -p2p r/w: OK across all 12 directed pairs
+cudaMemcpyPeer:           PASS
+SM remote read/write:     PASS
+One-way bandwidth:        25.36–25.96 GB/s
+Bidirectional bandwidth:  47.59–48.88 GB/s
+GPU latency:              2.19–2.26 us
 ```
+
+[Full matrix from the latest CUDA P2P test](../results/gen4-bar128-80gb-4gpu-2026-11-30.txt).
+
+The initial two-GPU Gen2 x16 validation measured 5.28–5.30 GB/s one-way and
+10.27 GB/s bidirectional and remains a historical baseline. For the current
+state, verify physical speed with `lspci`: patched RM can display Gen3 in
+`nvidia-smi` while the endpoint is actually trained at Gen4 x16.
 
 ## 1. Prerequisites and backup
 
@@ -298,4 +304,5 @@ Do not respond to a hang by adding more register writes, Static BAR1, VBIOS flas
 - [gpu-unlock 3.0.0-beta](https://github.com/Zagitta/gpu-unlock/tree/3.0.0-beta)
 - [Verified Static BAR1 for 64 GiB](STATIC-BAR1-P2P.md)
 - [HBM page diagnosis and retirement](HBM-PAGE-RETIREMENT.md)
+
 
