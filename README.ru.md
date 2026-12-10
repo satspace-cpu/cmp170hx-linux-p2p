@@ -8,7 +8,7 @@
 
 **Новое (30.11.2026): [BAR1 128 ГиБ на каждой из 4× аппаратных 80-ГиБ CMP 170HX](docs/BAR1-128GB-80GB.ru.md) · [English](docs/BAR1-128GB-80GB.md).** Linux и NVML подтверждают `131072 MiB` BAR1 на карту; Gen4 x16 и все 12 P2P-пар сохранены, двунаправленная скорость — 47.59–48.88 GB/s.
 
-[English](README.md) · **[Драйвер и P2P для аппаратных 80 ГиБ](docs/CMP170HX-80GB-DRIVER-P2P.ru.md)** · [Тесты](docs/BENCHMARKS.md) · [Решение проблем](docs/TROUBLESHOOTING.md)
+[English](README.md) · **[Драйвер и P2P для аппаратных 80 ГиБ](docs/CMP170HX-80GB-DRIVER-P2P.ru.md)** · [Тесты](docs/BENCHMARKS.md) · [Решение проблем](docs/TROUBLESHOOTING.ru.md)
 
 Это пошаговая инструкция для человека, который только купил NVIDIA CMP 170HX и хочет пройти весь путь без необходимости разбираться в исходниках драйвера с нуля.
 

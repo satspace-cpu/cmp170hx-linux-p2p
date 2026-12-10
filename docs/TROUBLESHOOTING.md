@@ -1,5 +1,7 @@
 # Troubleshooting
 
+[Русская версия](TROUBLESHOOTING.ru.md)
+
 > 🇷🇺 **Buy modified CMP 170HX cards in Russia:** [Avito listing](https://www.avito.ru/voronezh/tovary_dlya_kompyutera/nvidia_cmp170_hx_x16_anlok_80_gb_110_sm_gen4_8492880790)
 >
 > 🛠️ **CMP 170HX modification service in Russia:** [Avito service listing](https://www.avito.ru/voronezh/nastolnye_kompyutery/nvidia_cmp_170hx_anlok_80_gig_gen4_sm_do_128_8437550194)
@@ -171,7 +173,7 @@ lspci -t
 
 Also include the full `p2pBandwidthLatencyTest` output and the `LnkCap/LnkSta` lines for each GPU.
 
-## 10. Driver loads, but memory is still 64 GiB
+## 11. Driver loads, but memory is still 64 GiB
 
 Symptom: `nvidia-smi` shows `65536 MiB` after installing the "80 GiB" module.
 
@@ -186,7 +188,7 @@ Causes, in order of likelihood:
 3. The card is not actually hardware-unlocked (fuses still 64 GiB). Check a read-only fuse dump:
    `FBP_dis` must be `0x840`, `CRC=0x55`, `GFW=0x3ff`.
 
-## 11. Booter failures and init retry storms (`0x31`, `0x65`, hundreds of `Booter failed` lines)
+## 12. Booter failures and init retry storms (`0x31`, `0x65`, hundreds of `Booter failed` lines)
 
 Symptom: `dmesg` shows dozens of `s_executeBooterUcode_TU102: Booter failed` messages and the card
 needs 5–20 init attempts; sometimes the link stays at 2.5 GT/s.
@@ -202,7 +204,7 @@ Causes:
 3. Always rebuild from the **source root** (`make -j modules SYSSRC=/lib/modules/$(uname -r)/build`),
    not from `kernel-open`: the module may not be relinked at all.
 
-## 12. P2P silently disappears after glitch experiments (`topo -p2p` = GNS)
+## 13. P2P silently disappears after glitch experiments (`topo -p2p` = GNS)
 
 `gpu_unlock` provides the 80 GiB P2P companion. Two things break it without any error:
 

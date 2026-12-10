@@ -343,7 +343,7 @@ cmp-hbm-temp
 
 - [HBM page retirement](HBM-PAGE-RETIREMENT.ru.md) — если на карте дефектная ячейка.
 - [PCIe Gen3/Gen4](PCIE-GEN4-2026-11-22.ru.md) — следующий шаг после рабочего 80 ГиБ.
-- [Troubleshooting](TROUBLESHOOTING.md) — типовые отказы.
+- [Решение проблем](TROUBLESHOOTING.ru.md) — типовые отказы.
 
 ## Источники
 
