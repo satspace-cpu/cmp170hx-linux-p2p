@@ -1,5 +1,7 @@
 # CMP 170HX documentation index
 
+[Русская версия](INDEX.ru.md)
+
 > 🇷🇺 **Buy modified CMP 170HX cards in Russia:** [Avito listing](https://www.avito.ru/voronezh/tovary_dlya_kompyutera/nvidia_cmp170_hx_x16_anlok_80_gb_110_sm_gen4_8492880790)
 >
 > 🛠️ **CMP 170HX modification service in Russia:** [Avito service listing](https://www.avito.ru/voronezh/nastolnye_kompyutery/nvidia_cmp_170hx_anlok_80_gig_gen4_sm_do_128_8437550194)
@@ -19,7 +21,7 @@ This repository is intended to be a practical map for CMP 170HX owners, from a n
 9. **Understand the historical mailbox investigation** — [`P2P-EXPLAINED.md`](P2P-EXPLAINED.md)
 10. **Compare P2P implementations and limits** — [`P2P-ALTERNATIVE-PATHS.md`](P2P-ALTERNATIVE-PATHS.md) / [Русский](P2P-ALTERNATIVE-PATHS.ru.md)
 11. **See measured results** — [`BENCHMARKS.md`](BENCHMARKS.md)
-12. **Troubleshoot** — [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md)
+12. **Troubleshoot** — [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) · [RU](TROUBLESHOOTING.ru.md)
 
 ## Frontier / research
 

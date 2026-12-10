@@ -1,5 +1,7 @@
 # Patches
 
+[Русская версия](README.ru.md)
+
 ## `gpu-unlock-3.0.0-beta-20c2-hw80-p2p.patch`
 
 This is the minimal P2P and HBM-monitoring companion for hardware-unlocked

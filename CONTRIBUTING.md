@@ -1,5 +1,7 @@
 # Contributing
 
+[Русская версия](CONTRIBUTING.ru.md)
+
 Reproductions are especially valuable because the current working result has been validated on one dual-CMP 170HX system.
 
 ## What to report
