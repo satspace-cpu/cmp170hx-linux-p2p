@@ -99,6 +99,19 @@ Changing only the number displayed by `nvidia-smi` is not a memory unlock.
 
 ## 3. Build the main 610.57.04 driver
 
+> **Patch set and install script:** [`driver/`](../driver) in this repository is the `20c2-hw80` branch
+> (build.sh, VERSION, 14 patches, `common/constants.yaml`, `tools/read-constants.py`).
+>
+> ```bash
+> git clone https://github.com/satspace-cpu/cmp170hx-linux-p2p.git
+> cd cmp170hx-linux-p2p
+> sudo ./scripts/install-80gb-driver.sh
+> sudo reboot
+> ```
+>
+> All five modules must come from the same build.
+
+
 Use a separate cmpunlocker source tree so the working 64 GiB profile remains untouched. The verified tree provided dedicated `20c2-hw80`, `local-only`, `preserve` and build-only policies:
 
 ```bash
@@ -156,6 +169,13 @@ dmesg -T | grep -iE 'SEC2_DEBUG|NVRM|Xid|AER' | tail -200
 `81920 MiB` is expected, but it is only the first check.
 
 ## 4. Mandatory 80 GiB validation
+
+Memory alone is not the criterion: the SM count must match the fuse dump (110/122/126/128).
+
+```bash
+nvcc -O2 -o smcount scripts/smcount.c && ./smcount
+```
+
 
 Before enabling P2P, test one card in isolation:
 
@@ -297,6 +317,12 @@ Do not respond to a hang by adding more register writes, Static BAR1, VBIOS flas
 - Do not enable ECC/InfoROM merely to obtain P2P.
 - Both out-of-tree modules must be rebuilt after a kernel update.
 - `gpu-unlock 3.0.0-beta` is beta software. Pin the exact commit and preserve a working rollback.
+
+## Related documents
+
+- [HBM page retirement](HBM-PAGE-RETIREMENT.md) — for cards with a defective cell.
+- [PCIe Gen3/Gen4](PCIE-GEN4-2026-11-22.md) — next step after a working 80 GiB setup.
+- [Troubleshooting](TROUBLESHOOTING.md).
 
 ## Sources
 

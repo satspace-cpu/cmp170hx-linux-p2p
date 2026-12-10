@@ -1,0 +1,33 @@
+# CMP 170HX 20c2 Gen3 profile: keep the legacy Gen2 retrain as an explicit
+# recovery option, but do not force 5 GT/s on every device start.
+--- a/kernel-open/nvidia/nv.c
++++ b/kernel-open/nvidia/nv.c
+@@ -1370,6 +1370,18 @@
+ #endif
+ }
+ 
++/*
++ * The legacy CMP helper always forces the endpoint and upstream port back to
++ * 5 GT/s when a device is started.  That is useful for the Gen2-only profile,
++ * but it races the RM Gen1->Gen2->Gen3 training sequence used by the dedicated
++ * Gen3 profile.  Keep the helper available as an explicit recovery option,
++ * while leaving it disabled by default for this build.
++ */
++static int cmp_force_gen2_retrain;
++module_param(cmp_force_gen2_retrain, int, 0444);
++MODULE_PARM_DESC(cmp_force_gen2_retrain,
++                 "CMP 170HX: force legacy Gen2 retrain on device start (default: 0)");
++
+ static void
+ nv_cmp170hx_retrain_gen2(nv_state_t *nv)
+ {
+@@ -1619,7 +1631,8 @@
+         nv->flags |= NV_FLAG_PERSISTENT_SW_STATE;
+     }
+ 
+-    nv_cmp170hx_retrain_gen2(nv);
++    if (cmp_force_gen2_retrain == 1)
++        nv_cmp170hx_retrain_gen2(nv);
+ 
+     /* Generate and cache the UUID for future callers */
+     (void)rm_get_gpu_uuid_raw(sp, nv);

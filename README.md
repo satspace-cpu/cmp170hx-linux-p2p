@@ -18,6 +18,16 @@ A beginner-friendly end-to-end guide for NVIDIA CMP 170HX owners.
 
 > **Current verified P2P result:** Static BAR1 on GPU1 `82:00.0` ↔ GPU2 `83:00.0` achieved **5.30 GB/s one-way**, **10.27 GB/s bidirectional** and **1.69–1.71 µs** over PCIe Gen2 x16. CUDA peer copies plus direct SM remote reads and writes all passed. [Full English report](docs/STATIC-BAR1-P2P.md) · [Русский отчёт](docs/STATIC-BAR1-P2P.ru.md)
 
+
+> **Two separate tracks — do not mix them:**
+>
+> | Your card | Track | Start here |
+> |---|---|---|
+> | stock / software-unlocked **64 GiB** | `cmpunlocker` 8gb profile + Static BAR1 P2P | this README, stages 1–5 |
+> | **hardware-unlocked 80 GiB** (`20c2`, voltage glitch) | separate driver profile `20c2-hw80` + `gpu_unlock` companion | **[80 GiB driver + P2P](docs/CMP170HX-80GB-DRIVER-P2P.md)** — source: [`driver/`](driver), one command: `sudo ./scripts/install-80gb-driver.sh` |
+>
+> Gen3/Gen4 ([guide](docs/PCIE-GEN4-2026-11-22.md)) is a **later step** on top of a working 80 GiB driver, not an installation path.
+
 ---
 
 ## Read this first

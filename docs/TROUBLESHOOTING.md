@@ -170,3 +170,43 @@ lspci -t
 ```
 
 Also include the full `p2pBandwidthLatencyTest` output and the `LnkCap/LnkSta` lines for each GPU.
+
+## 10. Driver loads, but memory is still 64 GiB
+
+Symptom: `nvidia-smi` shows `65536 MiB` after installing the "80 GiB" module.
+
+Causes, in order of likelihood:
+
+1. The module was built with the default `8gb` profile instead of `20C2-HW80`. Check:
+   `grep -R "20c2-hw80" driver common` and rebuild with
+   `CMPUNLOCKER_CARD_PROFILE=20C2-HW80`.
+2. The old module is still used from initramfs: verify with
+   `modinfo -F srcversion nvidia` and `lsinitramfs /boot/initrd.img-$(uname -r) | grep nvidia`,
+   then `sudo depmod -a && sudo update-initramfs -u -k "$(uname -r)"`.
+3. The card is not actually hardware-unlocked (fuses still 64 GiB). Check a read-only fuse dump:
+   `FBP_dis` must be `0x840`, `CRC=0x55`, `GFW=0x3ff`.
+
+## 11. Booter failures and init retry storms (`0x31`, `0x65`, hundreds of `Booter failed` lines)
+
+Symptom: `dmesg` shows dozens of `s_executeBooterUcode_TU102: Booter failed` messages and the card
+needs 5–20 init attempts; sometimes the link stays at 2.5 GT/s.
+
+Causes:
+
+1. Module built without the Gen3 patch set (profile/PCIe policy mismatch).
+2. Module built inside a **copied** build tree: Kbuild `.cmd` files still point to the original paths,
+   objects are not rebuilt, and the resulting `.ko` mixes stale code. Symptom on our bench: the HBM
+   blacklist applied to every GPU and init took 20+ attempts.
+   Fix: build in a fresh build directory, or clean the object tree, then confirm with
+   `strings nvidia.ko | grep HBM_BLACKLIST`.
+3. Always rebuild from the **source root** (`make -j modules SYSSRC=/lib/modules/$(uname -r)/build`),
+   not from `kernel-open`: the module may not be relinked at all.
+
+## 12. P2P silently disappears after glitch experiments (`topo -p2p` = GNS)
+
+`gpu_unlock` provides the 80 GiB P2P companion. Two things break it without any error:
+
+1. `module_blacklist=gpu_unlock` left in the kernel command line after glitch work.
+2. Missing module parameters: `gpu_unlock.targets=all gpu_unlock.hbm_governor=0 gpu_unlock.resume=0`.
+
+Check: `lsmod | grep gpu_unlock`, `dmesg | grep 'gpu_unlock: stage'`, `nvidia-smi topo -p2p r`.

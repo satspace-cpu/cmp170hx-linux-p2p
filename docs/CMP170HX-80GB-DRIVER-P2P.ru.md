@@ -99,10 +99,28 @@ PCI device ID:   10de:20c2
 
 ## 3. Сборка основного драйвера 610.57.04
 
+> **Патчсет и установка из этого репозитория.** Каталог [`driver/`](../driver) — это и есть ветка
+> `20c2-hw80`: `build.sh`, `VERSION`, 14 патчей в [`driver/patches/`](../driver/patches),
+> [`common/constants.yaml`](../common/constants.yaml) и [`tools/read-constants.py`](../tools/read-constants.py).
+>
+> ```bash
+> git clone https://github.com/satspace-cpu/cmp170hx-linux-p2p.git
+> cd cmp170hx-linux-p2p
+> sudo ./scripts/install-80gb-driver.sh      # сборка + установка (--build-only — только собрать)
+> sudo reboot
+> ```
+>
+> Скрипт сохраняет текущие модули в `/root/cmp170-backup-*`, собирает `610.57.04` с профилем
+> `20C2-HW80` (`IO_POLICY=local-only`, `PCIE_POLICY=preserve`), ставит модули, делает `depmod` и initramfs.
+>
+> **Все пять модулей должны быть из одной сборки** (`nvidia`, `nvidia-modeset`, `nvidia-drm`,
+> `nvidia-uvm`, `nvidia-peermem`) — смешивание версий даёт отказ инициализации.
+
+
 Используйте отдельную копию исходников `cmpunlocker`, чтобы не менять рабочий 64-ГиБ профиль. В проверенной ветке сборочный скрипт поддерживал отдельные политики `20c2-hw80`, `local-only`, `preserve` и режим build-only:
 
 ```bash
-cd /path/to/cmpunlocker-61057-20c2-hw80
+cd cmp170hx-linux-p2p/driver
 
 sudo env \
   CMPUNLOCKER_CARD_PROFILE=20c2-hw80 \
@@ -155,6 +173,13 @@ dmesg -T | grep -iE 'SEC2_DEBUG|NVRM|Xid|AER' | tail -200
 Ожидается `81920 MiB`, но это только первая проверка.
 
 ## 4. Обязательная проверка всех 80 ГиБ
+
+Память — не единственный критерий: число SM должно совпадать с дампом фьюзов (110/122/126/128).
+
+```bash
+nvcc -O2 -o smcount scripts/smcount.c && ./smcount
+```
+
 
 До P2P проверьте одну карту отдельно:
 
@@ -296,6 +321,12 @@ cmp-hbm-temp
 - Не включайте ECC/InfoROM только ради P2P.
 - После обновления ядра оба внешних модуля нужно пересобрать.
 - `gpu-unlock 3.0.0-beta` — beta-код; сохраняйте точный commit и рабочий rollback.
+
+## Смежные документы
+
+- [HBM page retirement](HBM-PAGE-RETIREMENT.ru.md) — если на карте дефектная ячейка.
+- [PCIe Gen3/Gen4](PCIE-GEN4-2026-11-22.ru.md) — следующий шаг после рабочего 80 ГиБ.
+- [Troubleshooting](TROUBLESHOOTING.md) — типовые отказы.
 
 ## Источники
 
