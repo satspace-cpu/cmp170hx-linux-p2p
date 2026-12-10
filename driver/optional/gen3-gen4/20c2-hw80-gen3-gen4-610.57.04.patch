@@ -1,0 +1,725 @@
+--- a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
++++ b/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
+@@ -4955,6 +4955,260 @@
+                       devId);
+         }
+ 
++
++        {
++            #define PCIE_GEN2_LINK_CAP_ADDR         0x00088084U
++            #define PCIE_GEN2_LINK_CAP2_ADDR        0x000880a4U
++            #define PCIE_GEN2_LINK_CTRL_2_ADDR      0x000880a8U
++            #define PCIE_GEN2_LINK_CTRL_STATUS_ADDR 0x00088088U
++            #define PCIE_GEN2_PL_LINK_RATE_ADDR     0x0008c1c0U
++            #define PCIE_GEN2_LTSSM_ADDR            0x0008872cU
++            #define PCIE_GEN2_VSEC_DEVICE_ADDR      0x0008860cU
++            #define PCIE_GEN2_VSEC_HIERARCHY_ADDR   0x00088610U
++            #define PCIE_GEN2_XP3G_OVR_BASE         0x0008e110U
++            #define PCIE_GEN2_XP3G_VAL_BASE         0x0008e120U
++            #define PCIE_GEN2_XP3G_STATUS_BASE      0x0008e100U
++            #define PCIE_GEN2_OPT_GEN23_ADDR        0x0082057cU
++            #define PCIE_GEN2_OPT_GEN3_ADDR         0x00820580U
++            #define PCIE_GEN2_OPT_MAGIC_ADDR        0x00820520U
++            #define PCIE_LINK_SPEED_OF(stat)        (((stat) >> 16) & 0xFU)
++            const NvU32 PCIE_GEN2_LINK_SPEED = 0x00000002U;
++            const NvU32 PCIE_GEN2_PL_LINK_RATE_VALUE = 0x00240036U;
++
++            NvU32 capBefore = GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CAP_ADDR);
++            NvU32 statBefore = GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CTRL_STATUS_ADDR);
++            NvU32 vsecDev = GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_DEVICE_ADDR);
++            NvU32 vsecHier = GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_HIERARCHY_ADDR);
++            NV_PRINTF(LEVEL_ERROR,
++                      "SEC2_DEBUG: PCIe pre  CAP=0x%08x CAP2=0x%08x LC2=0x%08x PL=0x%08x "
++                      "STAT=0x%08x VSEC dev=0x%08x hier=0x%08x OPT=%08x/%08x/%08x "
++                      "XP3G st0=0x%08x ovr0=0x%08x val0=0x%08x "
++                      "st3=0x%08x ovr3=0x%08x val3=0x%08x speed=%u\n",
++                      capBefore,
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CAP2_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CTRL_2_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_PL_LINK_RATE_ADDR),
++                      statBefore,
++                      vsecDev,
++                      vsecHier,
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_OPT_GEN23_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_OPT_GEN3_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_OPT_MAGIC_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_STATUS_BASE),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_OVR_BASE),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_STATUS_BASE + 0xCU),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_OVR_BASE + 0xCU),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE + 0xCU),
++                      PCIE_LINK_SPEED_OF(statBefore));
++
++            {
++                static const struct { NvU32 addr; NvU32 value; const char *name; } xp3gTable[] = {
++                    { 0x0008e1b0U, 0xffffffffU, "XP3G_PLM" },
++                    { 0x0008e1b4U, 0xffffffffU, "XP3G_PLM4" },
++                    { 0x0008e1b8U, 0xffffffffU, "XP3G_PLM8" },
++                    { 0x0008e1bcU, 0xffffffffU, "XP3G_PLMC" },
++                    { 0x00088fe8U, 0xffffffffU, "XVE_D0" },
++                    { 0x00088fecU, 0xffffffffU, "XVE_D4" },
++                    { 0x00088ff0U, 0xffffffffU, "XVE_D8" },
++                    { 0x008200d0U, 0xffffffffU, "OPTB_D0" },
++                    { 0x008200d4U, 0xffffffffU, "OPTB_D4" },
++                    { 0x008200d8U, 0xffffffffU, "OPTB_D8" },
++                    { 0x008200dcU, 0xffffffffU, "OPTB_DC" },
++                    { 0x008200e0U, 0xffffffffU, "OPTB_E0" },
++                    { 0x008200e4U, 0xffffffffU, "OPTB_E4" },
++                    { 0x008200e8U, 0xffffffffU, "OPTB_E8" },
++                    { 0x008200ecU, 0xffffffffU, "OPTB_EC" },
++                    { 0x008200f0U, 0xffffffffU, "OPTB_F0" },
++                    { 0x008200f4U, 0xffffffffU, "OPTB_F4" },
++                    { 0x00823800U, 0xffffffffU, "FEAT_OVR_ECC_PLM" },
++                    { 0x0082057cU, 0x00000000U, "OPT_GEN23" },
++                    { 0x0008e120U, 0x00000000U, "XP3G_VAL0" },
++                    { 0x0008e110U, 0x00000001U, "XP3G_OVR0" },
++                    { 0x0008e12cU, 0x00200000U, "XP3G_VAL3" },
++                    { 0x0008e11cU, 0x00000004U, "XP3G_OVR3" },
++                };
++                NvU32 xi, xattempt;
++                NV_STATUS xpStatus;
++                const NvU32 xp3gCount = sizeof(xp3gTable) / sizeof(xp3gTable[0]);
++                #define PCIE_GEN2_PRIV_MISC_1_ADDR     0x0008841cU
++                #define PCIE_GEN2_PRIV_MISC_1_GEN2_EN  ((1U << 11) | (1U << 13))
++                #define PCIE_GEN2_PRIV_MISC_1_GEN2_VAL ((1U << 12) | (1U << 14))
++
++                for (xi = 0; xi < xp3gCount; xi++)
++                {
++                    NvBool wrote = NV_FALSE;
++                    for (xattempt = 0; xattempt < 2 && !wrote; xattempt++)
++                    {
++                        GPU_REG_WR32(pGpu, 0x001fa824U, wpr2Lo);
++                        GPU_REG_WR32(pGpu, 0x001fa828U, wpr2Hi);
++
++                        xpStatus = kgspSec2PostblTimingRefillPayload(pGpu, pKernelGsp,
++                            xp3gTable[xi].addr, xp3gTable[xi].value);
++                        if (xpStatus != NV_OK)
++                            continue;
++
++                        xpStatus = kgspExecuteBooterLoad_HAL(pGpu, pKernelGsp,
++                            memdescGetPhysAddr(SEC2_POSTBL_TIMING_WPR_META_DESC(pKernelGsp), AT_GPU, 0));
++
++                        NvU32 tgtRd = GPU_REG_RD32(pGpu, xp3gTable[xi].addr);
++                        NvU32 ovr0Rd = GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_OVR_BASE);
++                        NvU32 val0Rd = GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE);
++                        NvU32 ovr3Rd = GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_OVR_BASE + 0xCU);
++                        NvU32 val3Rd = GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE + 0xCU);
++                        NV_PRINTF(LEVEL_ERROR,
++                                  "SEC2_DEBUG: PCIe xp3g booter %s(0x%x)=0x%08x attempt=%u "
++                                  "status=0x%x rd=0x%08x OVR0=0x%08x VAL0=0x%08x "
++                                  "OVR3=0x%08x VAL3=0x%08x\n",
++                                  xp3gTable[xi].name, xp3gTable[xi].addr,
++                                  xp3gTable[xi].value, xattempt, xpStatus,
++                                  tgtRd, ovr0Rd, val0Rd, ovr3Rd, val3Rd);
++                        if (tgtRd == xp3gTable[xi].value)
++                            wrote = NV_TRUE;
++                    }
++                    if (!wrote)
++                        NV_PRINTF(LEVEL_ERROR,
++                                  "SEC2_DEBUG: PCIe xp3g booter FAILED to set %s\n",
++                                  xp3gTable[xi].name);
++                }
++
++                {
++                    NvU32 capNow = GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CAP_ADDR);
++                    NvU32 cap2Now = GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CAP2_ADDR);
++                    NvU32 opt23Now = GPU_REG_RD32(pGpu, 0x0082057cU);
++                    NvU32 plmXp = GPU_REG_RD32(pGpu, 0x0008e1b0U);
++                    NV_PRINTF(LEVEL_ERROR,
++                              "SEC2_DEBUG: PCIe Cap oracle CAP=0x%08x CAP2=0x%08x "
++                              "OPT_GEN23=0x%08x XP3G_PLM=0x%08x\n",
++                              capNow, cap2Now, opt23Now, plmXp);
++                }
++
++                {
++                    NvU32 vsecDevNow = GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_DEVICE_ADDR);
++                    NvU32 vsecDevWant = vsecDevNow | (1U << 0);
++                    NvBool wrote = NV_FALSE;
++                    NV_PRINTF(LEVEL_ERROR,
++                              "SEC2_DEBUG: PCIe VSEC_DEVICE pre=0x%08x want=0x%08x\n",
++                              vsecDevNow, vsecDevWant);
++                    for (xattempt = 0; xattempt < 2 && !wrote; xattempt++)
++                    {
++                        GPU_REG_WR32(pGpu, 0x001fa824U, wpr2Lo);
++                        GPU_REG_WR32(pGpu, 0x001fa828U, wpr2Hi);
++                        xpStatus = kgspSec2PostblTimingRefillPayload(pGpu, pKernelGsp,
++                            PCIE_GEN2_VSEC_DEVICE_ADDR, vsecDevWant);
++                        if (xpStatus != NV_OK)
++                            continue;
++                        xpStatus = kgspExecuteBooterLoad_HAL(pGpu, pKernelGsp,
++                            memdescGetPhysAddr(SEC2_POSTBL_TIMING_WPR_META_DESC(pKernelGsp), AT_GPU, 0));
++                        NvU32 rd = GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_DEVICE_ADDR);
++                        NV_PRINTF(LEVEL_ERROR,
++                                  "SEC2_DEBUG: PCIe VSEC_DEVICE booter attempt=%u "
++                                  "status=0x%x rd=0x%08x\n",
++                                  xattempt, xpStatus, rd);
++                        if (rd == vsecDevWant)
++                            wrote = NV_TRUE;
++                    }
++                    if (!wrote)
++                        NV_PRINTF(LEVEL_ERROR,
++                                  "SEC2_DEBUG: PCIe VSEC_DEVICE booter FAILED\n");
++                }
++
++                {
++                    NvU32 misc1 = GPU_REG_RD32(pGpu, PCIE_GEN2_PRIV_MISC_1_ADDR);
++                    NvU32 misc1Want = (misc1 | PCIE_GEN2_PRIV_MISC_1_GEN2_EN)
++                                      & ~PCIE_GEN2_PRIV_MISC_1_GEN2_VAL;
++                    NvBool wrote = NV_FALSE;
++                    NV_PRINTF(LEVEL_ERROR,
++                              "SEC2_DEBUG: PCIe PRIV_MISC_1 pre=0x%08x want=0x%08x\n",
++                              misc1, misc1Want);
++                    for (xattempt = 0; xattempt < 2 && !wrote; xattempt++)
++                    {
++                        GPU_REG_WR32(pGpu, 0x001fa824U, wpr2Lo);
++                        GPU_REG_WR32(pGpu, 0x001fa828U, wpr2Hi);
++                        xpStatus = kgspSec2PostblTimingRefillPayload(pGpu, pKernelGsp,
++                            PCIE_GEN2_PRIV_MISC_1_ADDR, misc1Want);
++                        if (xpStatus != NV_OK)
++                            continue;
++                        xpStatus = kgspExecuteBooterLoad_HAL(pGpu, pKernelGsp,
++                            memdescGetPhysAddr(SEC2_POSTBL_TIMING_WPR_META_DESC(pKernelGsp), AT_GPU, 0));
++                        NvU32 rd = GPU_REG_RD32(pGpu, PCIE_GEN2_PRIV_MISC_1_ADDR);
++                        NV_PRINTF(LEVEL_ERROR,
++                                  "SEC2_DEBUG: PCIe PRIV_MISC_1 booter attempt=%u "
++                                  "status=0x%x rd=0x%08x\n",
++                                  xattempt, xpStatus, rd);
++                        if (rd == misc1Want)
++                            wrote = NV_TRUE;
++                    }
++                    if (!wrote)
++                        NV_PRINTF(LEVEL_ERROR,
++                                  "SEC2_DEBUG: PCIe PRIV_MISC_1 booter FAILED\n");
++                }
++
++                GPU_REG_WR32(pGpu, 0x001fa824U, wpr2Lo);
++                GPU_REG_WR32(pGpu, 0x001fa828U, wpr2Hi);
++            }
++
++            {
++                NvU32 hier = GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_HIERARCHY_ADDR);
++                hier = (hier & ~(1U << 12)) | (1U << 0);
++                GPU_REG_WR32(pGpu, PCIE_GEN2_VSEC_HIERARCHY_ADDR, hier);
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: PCIe vsec hierarchy=0x%08x device=0x%08x\n",
++                          GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_HIERARCHY_ADDR),
++                          GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_DEVICE_ADDR));
++            }
++
++            {
++                NvU32 lc2 = GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CTRL_2_ADDR);
++                NvU32 linkCfg;
++                NvU32 cya0;
++                lc2 = (lc2 & ~0x0000000FU) | PCIE_GEN2_LINK_SPEED;
++                lc2 = (lc2 & ~0x000F0000U) | 0x000F0000U;
++                GPU_REG_WR32(pGpu, PCIE_GEN2_LINK_CTRL_2_ADDR, lc2);
++                cya0 = GPU_REG_RD32(pGpu, 0x0008c2c0U);
++                cya0 = cya0 & ~(1U << 2);
++                GPU_REG_WR32(pGpu, 0x0008c2c0U, cya0);
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: PCIe CYA_0 after clear DIS_G2: 0x%08x (bit2=%u)\n",
++                          GPU_REG_RD32(pGpu, 0x0008c2c0U),
++                          (GPU_REG_RD32(pGpu, 0x0008c2c0U) >> 2) & 1U);
++                linkCfg = GPU_REG_RD32(pGpu, 0x0008c040U);
++                linkCfg = (linkCfg & ~0x000C0000U) | (0x2U << 18);
++                GPU_REG_WR32(pGpu, 0x0008c040U, linkCfg);
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: PCIe LINK_CONFIG_0 after MAX_RATE=2: 0x%08x\n",
++                          GPU_REG_RD32(pGpu, 0x0008c040U));
++                GPU_REG_WR32(pGpu, PCIE_GEN2_PL_LINK_RATE_ADDR, PCIE_GEN2_PL_LINK_RATE_VALUE);
++                GPU_REG_WR32(pGpu, 0x0008872cU, 0x00000006U);
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: PCIe XVE_OVR@8872c=0x%08x; skip mid-boot retrain\n",
++                          GPU_REG_RD32(pGpu, 0x0008872cU));
++            }
++
++            NvU32 statAfter = GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CTRL_STATUS_ADDR);
++            NV_PRINTF(LEVEL_ERROR,
++                      "SEC2_DEBUG: PCIe retrain done CAP=0x%08x CAP2=0x%08x LC2=0x%08x "
++                      "PL=0x%08x STAT=0x%08x hier=0x%08x dev=0x%08x OPT=%08x/%08x/%08x "
++                      "XP3G ovr0=0x%08x val0=0x%08x ovr3=0x%08x val3=0x%08x "
++                      "MISC1=0x%08x speed=%u\n",
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CAP_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CAP2_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_LINK_CTRL_2_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_PL_LINK_RATE_ADDR),
++                      statAfter,
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_HIERARCHY_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_VSEC_DEVICE_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_OPT_GEN23_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_OPT_GEN3_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_OPT_MAGIC_ADDR),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_OVR_BASE),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_OVR_BASE + 0xCU),
++                      GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE + 0xCU),
++                      GPU_REG_RD32(pGpu, 0x0008841cU),
++                      PCIE_LINK_SPEED_OF(statAfter));
++        }
++
+         plmStatus = kgspSec2PostblTimingRebuildStockSignature(pGpu, pKernelGsp);
+         if (plmStatus != NV_OK)
+         {
+--- a/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c
++++ b/src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c
+@@ -611,6 +611,125 @@
+         }
+     }
+ 
++    /* cmpunlocker gen3 (lixiangwuxian/170hx_tips Gen3_unlock_en.md):
++     * after successful initial-boot BooterLoad, before the final error handling.
++     * Requires the probe-time fuse override and normal CMP init. Gated on the
++     * CmpGen3 registry dword; CmpGen3=0 (or absent) skips this entirely.
++     * Sets the internal PCIe Gen3 config + directed speed change. Actual Gen3
++     * link establishment is confirmed later from PCIe LnkSta, not from here. */
++    if (status == NV_OK && (pGpu->idInfo.PCIDeviceID >> 16) == 0x20C2)
++    {
++        NvU32 enableGen3 = 0;
++        (void)osReadRegistryDword(pGpu, "CmpGen3", &enableGen3);
++        if (enableGen3 == 1)
++        {
++            NvU32 v, dlmgr, i;
++            v = GPU_REG_RD32(pGpu, 0x0008841c);
++            v = (v | (1U << 11) | (1U << 13)) &
++                ~((1U << 12) | (1U << 14) | 0xc0000000U);
++            GPU_REG_WR32(pGpu, 0x0008841c, v);
++            v = GPU_REG_RD32(pGpu, 0x0008c2c0);
++            GPU_REG_WR32(pGpu, 0x0008c2c0, v & ~((1U << 2) | (1U << 3)));
++            v = GPU_REG_RD32(pGpu, 0x000880a8);
++            GPU_REG_WR32(pGpu, 0x000880a8, (v & ~0xfU) | 3U);
++            v = GPU_REG_RD32(pGpu, 0x0008c1c0);
++            GPU_REG_WR32(pGpu, 0x0008c1c0, (v & ~0x000f0000U) | (3U << 16));
++            v = GPU_REG_RD32(pGpu, 0x00088610);
++            GPU_REG_WR32(pGpu, 0x00088610, v | 0x1000U);
++            v = GPU_REG_RD32(pGpu, 0x0008c040);
++            /* Internal rate encoding: 1 means 8 GT/s here. */
++            GPU_REG_WR32(pGpu, 0x0008c040, (v & ~0x000c0000U) | (1U << 18));
++            dlmgr = GPU_REG_RD32(pGpu, 0x0008b8c0);
++            GPU_REG_WR32(pGpu, 0x0008b8c0, dlmgr | 4U);
++            for (i = 0; i < 100000; i++)
++            {
++                v = GPU_REG_RD32(pGpu, 0x0008c040);
++                if (v == 0xffffffffU || (v & 0x1fU) == 0) break;
++            }
++            if (v != 0xffffffffU && (v & 0x1fU) == 0)
++            {
++                GPU_REG_WR32(pGpu, 0x0008c040, (v & ~0xfU) | 1U);
++                for (i = 0; i < 100000; i++)
++                {
++                    v = GPU_REG_RD32(pGpu, 0x0008c040);
++                    if (v == 0xffffffffU || (v & 0x1fU) == 0) break;
++                }
++            }
++            if (v != 0xffffffffU)
++                GPU_REG_WR32(pGpu, 0x0008b8c0, dlmgr);
++            if (v != 0xffffffffU && (v & 0x1fU) == 0)
++                GPU_REG_WR32(pGpu, 0x0008872c, 8U);
++            /* Timeout or inaccessible registers must not be reported as success.
++             * Actual success is checked later using PCIe LnkSta.
++             */
++        }
++    }
++
++    /* cmpunlocker gen4 (Variant B+G4): runtime replay of the A100 DevInit Gen4
++     * PHY-init block that the CMP VBIOS suppresses ("E1", CMPGlitch cmp_gen4.md).
++     * Runs AFTER the Gen3 block so it raises the caps the Gen3 block set.
++     * Gated on CmpGen4=1 AND on this device's MAGIC_D bit25 already being clear
++     * (cmp_fuse_gen4=0 took effect on THIS card), so a card without the Gen4 fuse
++     * override is never touched. Read-modify-write except the one-shot 0x88CE4
++     * init value. No directed speed change here: Gen4 is trained afterwards by a
++     * host config-space retrain (cmp-gen4.sh); RM SET_PCIE_SPEED(4) is rejected
++     * by GSP-RM (0x56) on GA100 CMP. Deliberately NOT done: the 0x881C0
++     * SYSTEM_MAX_SPEED Booter write (wedges GSP boot, CMPGlitch E2/E3). */
++    if (status == NV_OK && (pGpu->idInfo.PCIDeviceID >> 16) == 0x20C2)
++    {
++        NvU32 enableGen4 = 0;
++        (void)osReadRegistryDword(pGpu, "CmpGen4", &enableGen4);
++        if (enableGen4 == 1)
++        {
++            NvU32 magicD = GPU_REG_RD32(pGpu, 0x00820520);
++            NvU32 enableGen3Chk = 0;
++            (void)osReadRegistryDword(pGpu, "CmpGen3", &enableGen3Chk);
++            if (enableGen3Chk != 1)
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: CMP Gen4: warning CmpGen3!=1; Gen4 is trained from a Gen3 link\n");
++            if (magicD == 0xffffffffU || (magicD & 0x02000000U) != 0)
++            {
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: CMP Gen4: skipped, MAGIC_D=0x%08x (bit25 still set: no cmp_fuse_gen4=0 on this device)\n",
++                          magicD);
++            }
++            else
++            {
++                NvU32 v, ce4B, ce0B, cyaB, plB, lc0B;
++                ce4B = GPU_REG_RD32(pGpu, 0x00088ce4);
++                GPU_REG_WR32(pGpu, 0x00088ce4, 0x00000014U);
++                ce0B = GPU_REG_RD32(pGpu, 0x00088ce0);
++                GPU_REG_WR32(pGpu, 0x00088ce0, (ce0B & ~0x3fU) | 0x06U);
++                cyaB = GPU_REG_RD32(pGpu, 0x0008c2c0);
++                GPU_REG_WR32(pGpu, 0x0008c2c0,
++                             cyaB & ~((1U << 0) | (1U << 2) | (1U << 3) | (1U << 13) | (1U << 23)));
++                plB = GPU_REG_RD32(pGpu, 0x0008c1c0);
++                GPU_REG_WR32(pGpu, 0x0008c1c0, (plB & ~0x000f0000U) | (4U << 16));
++                lc0B = GPU_REG_RD32(pGpu, 0x0008c040);
++                /* LINK_CONFIG_0 SPEED[19:18] reversed encoding: 0 = Gen4 max */
++                GPU_REG_WR32(pGpu, 0x0008c040, lc0B & ~0x000c0000U);
++                v = GPU_REG_RD32(pGpu, 0x00088610);
++                GPU_REG_WR32(pGpu, 0x00088610, v | 0x00001001U);
++                v = GPU_REG_RD32(pGpu, 0x0008841c);
++                v = (v | (1U << 11) | (1U << 13)) &
++                    ~((1U << 12) | (1U << 14) | 0xc0000000U);
++                GPU_REG_WR32(pGpu, 0x0008841c, v);
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: CMP Gen4: E1 applied MAGIC_D=0x%08x 88CE4 0x%08x->0x%08x 88CE0 0x%08x->0x%08x CYA_0 0x%08x->0x%08x\n",
++                          magicD, ce4B, GPU_REG_RD32(pGpu, 0x00088ce4),
++                          ce0B, GPU_REG_RD32(pGpu, 0x00088ce0),
++                          cyaB, GPU_REG_RD32(pGpu, 0x0008c2c0));
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: CMP Gen4: E1 PL_RATE 0x%08x->0x%08x LC0 0x%08x->0x%08x VSEC=0x%08x LnkCap=0x%08x LnkCap2=0x%08x\n",
++                          plB, GPU_REG_RD32(pGpu, 0x0008c1c0),
++                          lc0B, GPU_REG_RD32(pGpu, 0x0008c040),
++                          GPU_REG_RD32(pGpu, 0x00088610),
++                          GPU_REG_RD32(pGpu, 0x00088084),
++                          GPU_REG_RD32(pGpu, 0x000880a4));
++            }
++        }
++    }
++
+     if (status != NV_OK)
+     {
+         NV_PRINTF(LEVEL_ERROR, "failed to execute Booter Load (ucode for initial boot): 0x%x\n", status);
+--- a/kernel-open/nvidia/nv-pci.c
++++ b/kernel-open/nvidia/nv-pci.c
+@@ -1898,6 +1898,318 @@
+     return NV_TRUE;
+ }
+ 
++#include <linux/io.h>
++#include <linux/moduleparam.h>
++
++/*
++ * cmpunlocker: early fuse SW override (EXPERIMENTAL, off by default).
++ *
++ * Runs in nv_pci_probe() right after BAR0 is claimed -- before RM init and
++ * GSP boot -- so anything that consumes the OPT_* fuses during driver
++ * bring-up sees the override instead of the burned value.
++ * Equivalent to `ga100_rir --sw-enable` + `--sw-write <reg> <val>`.
++ *
++ * Two kinds of registers:
++ *  - floorsweep masks with a _CP shadow (gpc/fbp/fbpa/fbio/l2/nvlink):
++ *    written to _CP with EN_SW_OVERRIDE=1;
++ *  - fuses without a _CP shadow (gen3/ecc/ecc_ovr*): the register itself is
++ *    written directly. This may be PLM-blocked this early; the readback
++ *    in dmesg shows whether it stuck.
++ *
++ * Every value is VOLATILE: a GPU reset clears it. -1 (default) = leave that
++ * register alone. cmp_fuse_bdf limits the override to one GPU. Example:
++ *   options nvidia cmp_fuse_bdf=0000:02:00.0 cmp_fuse_gpc=0 cmp_fuse_gen3=0
++ */
++#define CMP_FUSE_EN_SW_OVERRIDE         0x00820040
++#define CMP_FUSE_DISABLE_SW_OVERRIDE    0x00820084
++/* must cover the highest register in cmp_fuse_regs (0x82382C) */
++#define CMP_FUSE_MAP_SIZE               0x00824000
++/* gen4: PCIE_MAGIC_BITS_D. bit25 = GEN4_SPEED_DISABLED; 19/22/26/28 = the other
++ * Gen4 bits (A100 MAGIC_D = 0x00200000, CMP stock = 0x16680000). */
++#define CMP_FUSE_MAGIC_D                0x00820520
++#define CMP_FUSE_MAGIC_D_GEN4_DIS       0x02000000
++#define CMP_FUSE_MAGIC_D_GEN4_BITS      0x16480000
++
++static char *cmp_fuse_bdf  = "";
++static int cmp_fuse_gpc    = -1;
++static int cmp_fuse_tpc0   = -1;
++static int cmp_fuse_tpc1   = -1;
++static int cmp_fuse_tpc2   = -1;
++static int cmp_fuse_tpc3   = -1;
++static int cmp_fuse_tpc4   = -1;
++static int cmp_fuse_tpc5   = -1;
++static int cmp_fuse_tpc6   = -1;
++static int cmp_fuse_tpc7   = -1;
++static int cmp_fuse_fbp    = -1;
++static int cmp_fuse_fbpa   = -1;
++static int cmp_fuse_fbio   = -1;
++static int cmp_fuse_l2     = -1;
++static int cmp_fuse_nvlink = -1;
++static int cmp_fuse_gen3   = -1;
++static int cmp_fuse_ecc    = -1;
++static int cmp_fuse_ecc_ovr  = -1;
++static int cmp_fuse_ecc_ovr2 = -1;
++static int cmp_fuse_ecc_ovr3 = -1;
++static int cmp_fuse_flr    = 0;
++static int cmp_fuse_gen4   = -1;
++static int cmp_fuse_magicd_clr = 0;
++module_param(cmp_fuse_bdf,    charp, 0444);
++module_param(cmp_fuse_gpc,    int, 0444);
++module_param(cmp_fuse_tpc0,   int, 0444);
++module_param(cmp_fuse_tpc1,   int, 0444);
++module_param(cmp_fuse_tpc2,   int, 0444);
++module_param(cmp_fuse_tpc3,   int, 0444);
++module_param(cmp_fuse_tpc4,   int, 0444);
++module_param(cmp_fuse_tpc5,   int, 0444);
++module_param(cmp_fuse_tpc6,   int, 0444);
++module_param(cmp_fuse_tpc7,   int, 0444);
++module_param(cmp_fuse_fbp,    int, 0444);
++module_param(cmp_fuse_fbpa,   int, 0444);
++module_param(cmp_fuse_fbio,   int, 0444);
++module_param(cmp_fuse_l2,     int, 0444);
++module_param(cmp_fuse_nvlink, int, 0444);
++module_param(cmp_fuse_gen3,   int, 0444);
++module_param(cmp_fuse_ecc,    int, 0444);
++module_param(cmp_fuse_ecc_ovr,  int, 0444);
++module_param(cmp_fuse_ecc_ovr2, int, 0444);
++module_param(cmp_fuse_ecc_ovr3, int, 0444);
++module_param(cmp_fuse_flr,    int, 0444);
++module_param(cmp_fuse_gen4,   int, 0444);
++module_param(cmp_fuse_magicd_clr, int, 0444);
++MODULE_PARM_DESC(cmp_fuse_bdf,    "CMP 170HX: only apply fuse overrides to this PCI BDF (empty = all)");
++MODULE_PARM_DESC(cmp_fuse_gpc,    "CMP 170HX: OPT_GPC_DISABLE_CP override at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_fbp,    "CMP 170HX: OPT_FBP_DISABLE_CP override at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_fbpa,   "CMP 170HX: OPT_FBPA_DISABLE_CP override at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_fbio,   "CMP 170HX: OPT_FBIO_DISABLE_CP override at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_l2,     "CMP 170HX: OPT_ROP_L2_DISABLE_CP override at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_nvlink, "CMP 170HX: OPT_NVLINK_DISABLE_CP override at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_gen3,   "CMP 170HX: OPT_DISABLE_GEN3_SPEED + OPT_PCIE_BOOT_GEN3_DIS direct write at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_ecc,    "CMP 170HX: OPT_ECC_EN direct write at probe (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_ecc_ovr,  "CMP 170HX: FEATURE_OVERRIDE_ECC (0x82380c) direct write at probe, e.g. 0x999999 (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_ecc_ovr2, "CMP 170HX: 0x823810 ECC feature override direct write at probe, e.g. 0x3ffebf (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_ecc_ovr3, "CMP 170HX: 0x82382c ECC feature override direct write at probe, e.g. 0xf (-1 = off)");
++MODULE_PARM_DESC(cmp_fuse_gen4,   "CMP 170HX: PCIE_MAGIC_BITS_D (0x820520) bit25 GEN4_SPEED_DISABLED value written at probe, read-modify-write (0 = allow Gen4, -1 = off)");
++MODULE_PARM_DESC(cmp_fuse_magicd_clr, "CMP 170HX: extra PCIE_MAGIC_BITS_D bits to clear at probe, read-modify-write; only bits 19,22,25,26,28 (mask 0x16480000) accepted; 0x14480000 with cmp_fuse_gen4=0 gives A100 parity 0x00200000 (0 = off)");
++
++/* cp == 0: no _CP shadow, write the OPT register directly */
++static const struct
++{
++    const char *name;
++    int        *param;
++    NvU32       cp;
++    NvU32       opt;
++    NvU32       mask;
++} cmp_fuse_regs[] = {
++    { "gpc",       &cmp_fuse_gpc,    0x0082022C, 0x00820350, 0x000000FF },
++    { "tpc0",      &cmp_fuse_tpc0,   0x00820230, 0x00820760, 0x000000FF },
++    { "tpc1",      &cmp_fuse_tpc1,   0x00820504, 0x00820764, 0x000000FF },
++    { "tpc2",      &cmp_fuse_tpc2,   0x008205F4, 0x00820768, 0x000000FF },
++    { "tpc3",      &cmp_fuse_tpc3,   0x008205A0, 0x0082076c, 0x000000FF },
++    { "tpc4",      &cmp_fuse_tpc4,   0x008204C4, 0x00820770, 0x000000FF },
++    { "tpc5",      &cmp_fuse_tpc5,   0x008204CC, 0x00820774, 0x000000FF },
++    { "tpc6",      &cmp_fuse_tpc6,   0x00820B8C, 0x00820778, 0x000000FF },
++    { "tpc7",      &cmp_fuse_tpc7,   0x00820B88, 0x0082077c, 0x000000FF },
++    { "gen3",      &cmp_fuse_gen3,   0,          0x00820250, 0x00000001 },
++    { "gen3_boot", &cmp_fuse_gen3,   0,          0x00820580, 0x00000001 },
++    { "ecc",       &cmp_fuse_ecc,    0,          0x00820228, 0x00000001 },
++    { "ecc_ovr",   &cmp_fuse_ecc_ovr,  0,        0x0082380C, 0x7FFFFFFF },
++    { "ecc_ovr2",  &cmp_fuse_ecc_ovr2, 0,        0x00823810, 0x7FFFFFFF },
++    { "ecc_ovr3",  &cmp_fuse_ecc_ovr3, 0,        0x0082382C, 0x7FFFFFFF },
++    { "nvlink",    &cmp_fuse_nvlink,  0x00820688, 0x00820684, 0x0000FFFF },
++};
++
++static void
++nv_cmp170hx_fuse_override(struct pci_dev *pci_dev, NvU8 bar)
++{
++    void __iomem *bar0;
++    NvBool requested = NV_FALSE;
++    unsigned int i;
++
++    if ((pci_dev->vendor != 0x10de) ||
++        ((pci_dev->device != 0x20c2) && (pci_dev->device != 0x2082)))
++        return;
++
++    if ((cmp_fuse_bdf != NULL) && (cmp_fuse_bdf[0] != '\0') &&
++        (strcmp(cmp_fuse_bdf, pci_name(pci_dev)) != 0))
++        return;
++
++    for (i = 0; i < ARRAY_SIZE(cmp_fuse_regs); i++)
++    {
++        /* an access past the ioremap window oopses inside probe and hangs boot */
++        if ((cmp_fuse_regs[i].opt + 4 > CMP_FUSE_MAP_SIZE) ||
++            (cmp_fuse_regs[i].cp + 4 > CMP_FUSE_MAP_SIZE))
++        {
++            dev_err(&pci_dev->dev, "CMP fuse: %s is outside the BAR0 map; refusing all overrides\n",
++                    cmp_fuse_regs[i].name);
++            return;
++        }
++        if (*cmp_fuse_regs[i].param >= 0)
++            requested = NV_TRUE;
++    }
++    /* cmpunlocker gen4: the MAGIC_D override also counts as a request */
++    if ((cmp_fuse_gen4 >= 0) || (cmp_fuse_magicd_clr != 0))
++        requested = NV_TRUE;
++    if (!requested)
++        return;
++
++    bar0 = ioremap(NV_PCI_RESOURCE_START(pci_dev, bar), CMP_FUSE_MAP_SIZE);
++    if (bar0 == NULL)
++    {
++        dev_err(&pci_dev->dev, "CMP fuse: cannot map BAR0; skipping override\n");
++        return;
++    }
++
++    if (readl(bar0 + CMP_FUSE_DISABLE_SW_OVERRIDE) & 1)
++    {
++        dev_err(&pci_dev->dev, "CMP fuse: disable_sw_override fuse is burned; skipping\n");
++        goto out;
++    }
++
++    /*
++     * Seed every known _CP with the current fused value before flipping
++     * EN_SW_OVERRIDE, so registers we were not asked to change keep their
++     * fused value instead of whatever _CP held after reset.
++     */
++    for (i = 0; i < ARRAY_SIZE(cmp_fuse_regs); i++)
++    {
++        NvU32 fused;
++
++        if (cmp_fuse_regs[i].cp == 0)
++            continue;
++        fused = readl(bar0 + cmp_fuse_regs[i].opt) & cmp_fuse_regs[i].mask;
++        writel(fused, bar0 + cmp_fuse_regs[i].cp);
++    }
++
++    writel(1, bar0 + CMP_FUSE_EN_SW_OVERRIDE);
++    (void)readl(bar0 + CMP_FUSE_EN_SW_OVERRIDE);
++
++    for (i = 0; i < ARRAY_SIZE(cmp_fuse_regs); i++)
++    {
++        NvU32 mask = cmp_fuse_regs[i].mask;
++        NvU32 val, fused, opt;
++
++        if (*cmp_fuse_regs[i].param < 0)
++            continue;
++
++        val   = (NvU32)*cmp_fuse_regs[i].param & mask;
++        fused = readl(bar0 + cmp_fuse_regs[i].opt) & mask;
++
++        if (cmp_fuse_regs[i].cp == 0)
++        {
++            NvU32 raw = readl(bar0 + cmp_fuse_regs[i].opt);
++            writel((raw & ~mask) | val, bar0 + cmp_fuse_regs[i].opt);
++            opt = readl(bar0 + cmp_fuse_regs[i].opt) & mask;
++            dev_warn(&pci_dev->dev,
++                     "CMP fuse: %s fused=0x%x write=0x%x opt=0x%x (direct)%s\n",
++                     cmp_fuse_regs[i].name, fused, val, opt,
++                     (opt != val) ? " (DID NOT STICK)" : "");
++        }
++        else
++        {
++            NvU32 cp, raw;
++
++            /*
++             * Dual write: OPT direct + _CP shadow. The OPT layer is what
++             * STATUS_OPT_* re-evaluates from (runtime-proven: writing
++             * OPT_GPC_DISABLE=0 flips STATUS_OPT_GPC immediately); the _CP
++             * shadow keeps cross-checks happy. Direct OPT writes stick at
++             * probe time (verified with the gen3 pair).
++             */
++            raw = readl(bar0 + cmp_fuse_regs[i].opt);
++            writel((raw & ~mask) | val, bar0 + cmp_fuse_regs[i].opt);
++            writel(val, bar0 + cmp_fuse_regs[i].cp);
++            cp  = readl(bar0 + cmp_fuse_regs[i].cp) & mask;
++            opt = readl(bar0 + cmp_fuse_regs[i].opt) & mask;
++            dev_warn(&pci_dev->dev,
++                     "CMP fuse: %s fused=0x%x write=0x%x cp=0x%x opt=0x%x (dual)%s\n",
++                     cmp_fuse_regs[i].name, fused, val, cp, opt,
++                     (opt != val) ? " (OPT DID NOT STICK)" :
++                     (cp != val) ? " (CP DID NOT STICK)" : "");
++        }
++    }
++
++    /*
++     * cmpunlocker gen4: PCIE_MAGIC_BITS_D (0x820520), read-modify-write only.
++     * cmp_fuse_gen4 writes bit25 (GEN4_SPEED_DISABLED); cmp_fuse_magicd_clr may
++     * additionally clear the other Gen4 bits (19/22/26/28). Any mask bit outside
++     * 0x16480000 makes the whole mask be ignored. Every other bit is preserved.
++     * VOLATILE like the rest of this override; skipped entirely when both are off.
++     */
++    if ((cmp_fuse_gen4 >= 0) || (cmp_fuse_magicd_clr != 0))
++    {
++        NvU32 clr = 0, set = 0, before, want, after;
++
++        if (cmp_fuse_gen4 >= 0)
++        {
++            if (cmp_fuse_gen4 & 1)
++                set |= CMP_FUSE_MAGIC_D_GEN4_DIS;
++            else
++                clr |= CMP_FUSE_MAGIC_D_GEN4_DIS;
++        }
++        if (cmp_fuse_magicd_clr != 0)
++        {
++            if (((NvU32)cmp_fuse_magicd_clr & ~(NvU32)CMP_FUSE_MAGIC_D_GEN4_BITS) != 0)
++                dev_err(&pci_dev->dev,
++                        "CMP fuse: magicd_clr=0x%08x has bits outside 0x%08x; ignoring the mask\n",
++                        (NvU32)cmp_fuse_magicd_clr, (NvU32)CMP_FUSE_MAGIC_D_GEN4_BITS);
++            else
++                clr |= (NvU32)cmp_fuse_magicd_clr;
++        }
++        clr &= ~set;
++        before = readl(bar0 + CMP_FUSE_MAGIC_D);
++        want   = (before & ~clr) | set;
++        if (want != before)
++            writel(want, bar0 + CMP_FUSE_MAGIC_D);
++        after  = readl(bar0 + CMP_FUSE_MAGIC_D);
++        dev_warn(&pci_dev->dev,
++                 "CMP fuse: magic_d before=0x%08x clear=0x%08x set=0x%08x want=0x%08x after=0x%08x (rmw)%s\n",
++                 before, clr, set, want, after,
++                 (after != want) ? " (DID NOT STICK)" : "");
++    }
++
++    /*
++     * cmpunlocker: cmp_fuse_flr=1 -- floorsweep masks are latched at GPU
++     * reset; request a function-level reset after the _CP override so the
++     * fuse block re-evaluates the SW override. Diagnostic: read back
++     * STATUS_OPT_GPC (0x820c1c) before/after to see whether the latch
++     * cleared (GA100: RM consumes STATUS_OPT_GPC, not OPT_GPC_DISABLE).
++     */
++    if (cmp_fuse_flr)
++    {
++        NvU32 statusBefore = readl(bar0 + 0x00820c1c);
++        NvU32 cpGpc = readl(bar0 + 0x0082022c);
++        dev_warn(&pci_dev->dev,
++                 "CMP fuse: pre-FLR STATUS_OPT_GPC=0x%08x GPC_CP=0x%08x\n",
++                 statusBefore, cpGpc);
++        iounmap(bar0);
++
++        if (pci_reset_function(pci_dev) == 0)
++        {
++            void __iomem *bar0b;
++            bar0b = ioremap(NV_PCI_RESOURCE_START(pci_dev, bar), CMP_FUSE_MAP_SIZE);
++            if (bar0b != NULL)
++            {
++                dev_warn(&pci_dev->dev,
++                         "CMP fuse: post-FLR STATUS_OPT_GPC=0x%08x OPT_GPC=0x%08x EN_SW_OVERRIDE=%u\n",
++                         readl(bar0b + 0x00820c1c),
++                         readl(bar0b + 0x00820350),
++                         readl(bar0b + CMP_FUSE_EN_SW_OVERRIDE) & 1);
++                iounmap(bar0b);
++            }
++            else
++                dev_err(&pci_dev->dev, "CMP fuse: post-FLR BAR0 remap failed\n");
++        }
++        else
++            dev_err(&pci_dev->dev, "CMP fuse: FLR failed\n");
++        return;
++    }
++
++    dev_warn(&pci_dev->dev, "CMP fuse: EN_SW_OVERRIDE=%u (pre-RM/GSP)\n",
++             readl(bar0 + CMP_FUSE_EN_SW_OVERRIDE) & 1);
++out:
++    iounmap(bar0);
++}
++
+ /* find nvidia devices and set initial state */
+ static int
+ nv_pci_probe
+@@ -2021,6 +2333,12 @@
+ 
+     bar0_requested = NV_TRUE;
+ 
++    /* cmpunlocker gen3: probe-time fuse SW override (clears Gen3-disable
++     * fuses 0x820250 + 0x820580 when cmp_fuse_gen3=0). Must run after BAR0
++     * request_mem_region, before RM/GSP init. No-op unless a cmp_fuse_* param
++     * is set. */
++    nv_cmp170hx_fuse_override(pci_dev, regs_bar_index);
++
+     NV_KZALLOC(nvl, sizeof(nv_linux_state_t));
+     if (nvl == NULL)
+     {

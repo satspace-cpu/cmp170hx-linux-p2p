@@ -354,12 +354,15 @@ cmp-hbm-temp
 |---|---|
 | Gen2 не форсируется (`preserve`) | профиль драйвера |
 | Gen3 | отдельный патч `pcie-gen3-disable-forced-gen2.patch` + скрипт [`scripts/cmp-gen3-20c2`](../scripts/cmp-gen3-20c2) |
-| Gen4 | отдельный профиль `20c2-hw80-gen3-gen4` + [`scripts/cmp-gen4-e1-20c2`](../scripts/cmp-gen4-e1-20c2) и [`scripts/cmp-gen4-20c2`](../scripts/cmp-gen4-20c2) |
+| Gen4 | опциональный патч [`driver/optional/gen3-gen4/`](../driver/optional/gen3-gen4) + [`scripts/cmp-gen4-e1-20c2`](../scripts/cmp-gen4-e1-20c2) и [`scripts/cmp-gen4-20c2`](../scripts/cmp-gen4-20c2) |
 | Автозапуск после загрузки | [`scripts/cmp170-gen4-all-20c2.sh`](../scripts/cmp170-gen4-all-20c2.sh) + [`systemd/cmp170-gen4.service`](../systemd/cmp170-gen4.service) |
 
 Порядок для каждой карты, по одной попытке за загрузку:
 
 ```bash
+# сборка и установка с Gen3/Gen4
+sudo ./scripts/install-80gb-driver.sh --gen34
+
 BDF=0000:81:00.0        # подставить свой BDF
 sudo ./scripts/cmp-gen3-20c2 "$BDF"
 sudo ./scripts/cmp-gen4-e1-20c2 "$BDF" --apply

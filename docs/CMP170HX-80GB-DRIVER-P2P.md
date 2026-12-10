@@ -347,12 +347,15 @@ The published `20c2-hw80` driver provides 80 GiB + P2P. Gen3/Gen4 are **not** in
 |---|---|
 | Gen2 not forced (`preserve`) | driver profile |
 | Gen3 | `pcie-gen3-disable-forced-gen2.patch` + [`scripts/cmp-gen3-20c2`](../scripts/cmp-gen3-20c2) |
-| Gen4 | separate `20c2-hw80-gen3-gen4` profile + [`scripts/cmp-gen4-e1-20c2`](../scripts/cmp-gen4-e1-20c2) and [`scripts/cmp-gen4-20c2`](../scripts/cmp-gen4-20c2) |
+| Gen4 | optional patch [`driver/optional/gen3-gen4/`](../driver/optional/gen3-gen4) + [`scripts/cmp-gen4-e1-20c2`](../scripts/cmp-gen4-e1-20c2) and [`scripts/cmp-gen4-20c2`](../scripts/cmp-gen4-20c2) |
 | Boot automation | [`scripts/cmp170-gen4-all-20c2.sh`](../scripts/cmp170-gen4-all-20c2.sh) + [`systemd/cmp170-gen4.service`](../systemd/cmp170-gen4.service) |
 
 One attempt per card per boot:
 
 ```bash
+# build and install with Gen3/Gen4
+sudo ./scripts/install-80gb-driver.sh --gen34
+
 BDF=0000:81:00.0
 sudo ./scripts/cmp-gen3-20c2 "$BDF"
 sudo ./scripts/cmp-gen4-e1-20c2 "$BDF" --apply

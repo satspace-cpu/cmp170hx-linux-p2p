@@ -6,7 +6,14 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DRIVER="$REPO/driver"
 BUILD_ONLY=0
-[[ "${1:-}" == "--build-only" ]] && BUILD_ONLY=1
+GEN34=0
+for a in "$@"; do
+    case "$a" in
+        --build-only) BUILD_ONLY=1 ;;
+        --gen34)      GEN34=1 ;;
+        *) die "неизвестный аргумент: $a" ;;
+    esac
+done
 
 die() { echo "[FAIL] $*" >&2; exit 1; }
 info() { echo "[INFO] $*"; }
@@ -34,14 +41,44 @@ done
 info "резервная копия модулей: $BACKUP"
 
 info "сборка (610.57.04, профиль 20C2-HW80)"
+BUILD_ONLY_ARG="$BUILD_ONLY"
+[[ "$GEN34" -eq 1 ]] && BUILD_ONLY_ARG=1
 env CMPUNLOCKER_DRIVER_VERSION=610.57.04 \
     CMPUNLOCKER_CARD_PROFILE=20C2-HW80 \
     CMPUNLOCKER_IO_POLICY=local-only \
     CMPUNLOCKER_PCIE_POLICY=preserve \
-    CMPUNLOCKER_BUILD_ONLY="$BUILD_ONLY" \
+    CMPUNLOCKER_BUILD_ONLY="$BUILD_ONLY_ARG" \
     "$DRIVER/build.sh"
 
-if [[ "$BUILD_ONLY" -eq 1 ]]; then
+if [[ "$GEN34" -eq 1 ]]; then
+    GEN34_PATCH="$DRIVER/optional/gen3-gen4/20c2-hw80-gen3-gen4-610.57.04.patch"
+    [[ -f "$GEN34_PATCH" ]] || die "нет $GEN34_PATCH"
+    SRC="$(ls -d "$DRIVER"/.build*/open-gpu-kernel-modules-610.57.04 2>/dev/null | head -1)"
+    [[ -n "$SRC" ]] || die "не найдено подготовленное дерево исходников"
+    info "Gen3/Gen4: применяю $GEN34_PATCH"
+    ( cd "$SRC" && patch -p1 --forward < "$GEN34_PATCH" )
+    rm -f "$SRC"/kernel-open/nvidia.ko
+    info "пересборка с Gen3/Gen4"
+    make -C "$SRC" -j"$(nproc)" modules SYSSRC="/lib/modules/$KVER/build" CC=gcc
+
+    if [[ "$BUILD_ONLY" -eq 1 ]]; then
+        info "сборка с Gen3/Gen4 завершена (--build-only): $SRC"
+        exit 0
+    fi
+
+    DEST="/lib/modules/$KVER/updates/cmpunlocker"
+    mkdir -p "$DEST"
+    for m in nvidia nvidia-modeset nvidia-drm nvidia-uvm nvidia-peermem; do
+        ko="$(find "$SRC" -path "*/kernel-open/$m.ko" | head -1)"
+        [[ -n "$ko" ]] || die "не найден $m.ko после пересборки"
+        install -m 0644 "$ko" "$DEST/$m.ko"
+    done
+    depmod -a "$KVER"
+    if command -v update-initramfs >/dev/null; then update-initramfs -u -k "$KVER"; fi
+    if command -v dracut >/dev/null; then dracut --force --kver "$KVER"; fi
+fi
+
+if [[ "$BUILD_ONLY" -eq 1 && "$GEN34" -eq 0 ]]; then
     info "сборка завершена (--build-only). Модули в $DRIVER/.build/"
     exit 0
 fi
