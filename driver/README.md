@@ -1,30 +1,30 @@
-# driver/ — сборочный набор профиля `20c2-hw80` (80 ГиБ)
+# driver/ — build set for the `20c2-hw80` profile (80 GiB)
 
-[English](README.en.md)
+[Русская версия](README.ru.md)
 
-Это ветка `cmpunlocker` с отдельным профилем для **аппаратно разблокированных** CMP 170HX
-(`10de:20c2`, 80 ГиБ). Ничего не пишет в карту: только собирает и устанавливает модули.
+This is the `cmpunlocker` branch with a separate profile for **hardware-unlocked** CMP 170HX
+(`10de:20c2`, 80 GiB). It never writes to the card: it only builds and installs kernel modules.
 
-## Состав
+## Contents
 
-| Файл | Назначение |
+| File | Purpose |
 |---|---|
-| `VERSION` | версия драйвера (610.57.04) |
-| `build.sh` | сборка: скачивает `open-gpu-kernel-modules`, применяет патчи, профиль геометрии, установка |
-| `patches/` | 14 патчей (Booter/SEC2, late PMA, BAR0, PCIe, P2P, SKU-маска) |
-| `patches/pcie-gen3-disable-forced-gen2.patch` | не входит в порядок по умолчанию; нужен для Gen3 |
-| `optional/hbm-page-retirement/` | опциональный патч выборочного вывода дефектной 64-КиБ страницы |
+| `VERSION` | driver version (610.57.04) |
+| `build.sh` | build: downloads `open-gpu-kernel-modules`, applies patches, sets memory geometry, installs |
+| `patches/` | 14 patches (Booter/SEC2, late PMA, BAR0, PCIe, P2P, SKU mask) |
+| `patches/pcie-gen3-disable-forced-gen2.patch` | not in the default order; required for Gen3 |
+| `optional/hbm-page-retirement/` | optional patch that retires one defective 64 KiB page |
 
-Рядом в репозитории: `common/constants.yaml` (профили и геометрия), `tools/read-constants.py`.
+Next to this directory: `common/constants.yaml` (profiles and geometry), `tools/read-constants.py`.
 
-## Сборка и установка
+## Build and install
 
 ```bash
-sudo ./scripts/install-80gb-driver.sh          # собрать и установить
+sudo ./scripts/install-80gb-driver.sh          # build + install
 sudo ./scripts/install-80gb-driver.sh --build-only
 ```
 
-Вручную:
+Manual:
 
 ```bash
 sudo env CMPUNLOCKER_DRIVER_VERSION=610.57.04 \
@@ -34,17 +34,17 @@ sudo env CMPUNLOCKER_DRIVER_VERSION=610.57.04 \
          ./driver/build.sh
 ```
 
-## Правила
+## Rules
 
-1. Собирать **из этого каталога** (`driver/build.sh`), не копируя дерево сборки: у Kbuild
-   абсолютные пути в `.cmd`, из-за копирования модуль не пересобирается.
-2. После сборки проверять, что в модуле есть ожидаемые строки:
+1. Build **from this directory** (`driver/build.sh`); never copy the build tree — Kbuild stores absolute
+   paths in `.cmd` files, so a copied tree silently reuses stale objects.
+2. After building, verify the expected strings:
    `strings driver/.build/*/kernel-open/nvidia.ko | grep -E "HBM_BLACKLIST|late PMA"`.
-3. Все пять модулей ставить из одной сборки.
-4. Профиль `8gb` для 80-ГиБ карты не подходит — вернёт 64 ГиБ.
+3. Install all five modules from the same build.
+4. The `8gb` profile is wrong for an 80 GiB card — it returns 64 GiB.
 
-## Ссылки
+## Links
 
-- [Драйвер 80 ГиБ + P2P](../docs/CMP170HX-80GB-DRIVER-P2P.ru.md)
-- [PCIe Gen3/Gen4](../docs/PCIE-GEN4-2026-11-22.ru.md)
-- [HBM page retirement](../docs/HBM-PAGE-RETIREMENT.ru.md)
+- [80 GiB driver + P2P](../docs/CMP170HX-80GB-DRIVER-P2P.md)
+- [PCIe Gen3/Gen4](../docs/PCIE-GEN4-2026-11-22.md)
+- [HBM page retirement](../docs/HBM-PAGE-RETIREMENT.md)
