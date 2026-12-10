@@ -189,6 +189,34 @@ dmesg -T | grep -iE 'SEC2_DEBUG|NVRM|Xid|AER' | tail -200
 
 Ожидается `81920 MiB`, но это только первая проверка.
 
+## 3a. Что входит в драйвер: список патчей
+
+В каталоге [`driver/patches/`](../driver/patches) — 14 патчей. Порядок применения задан в
+[`driver/build.sh`](../driver/build.sh), менять его произвольно нельзя.
+
+| Патч | Назначение |
+|---|---|
+| `sec2-postbl-plm-ss-cfg.patch` | SEC2/PLM и speed-select: конфигурация после Booter |
+| `booter-verify.patch` | проверка загрузки Booter (нужна для 80 ГиБ) |
+| `late-pma.patch` | позднее расширение PMA под 80 ГиБ |
+| `bar0-pramin-clamp.patch` | ограничение BAR0 (защита от «отравленного» BAR0) |
+| `ce-scrub-workarounds.patch` | обходы CE-scrub |
+| `persistent-sw-state.patch` | политика состояния (`restart-on-close`) |
+| `pcie-gen2.patch` | форсирование Gen2 (в профиле `20c2-hw80` не применяется) |
+| `pcie-gen2-probe-retrain.patch` | retrain при probe (то же) |
+| `p2p-bar1-610.patch` | Static BAR1 для 64-ГиБ схемы (в `local-only` не применяется) |
+| `p2p-cmp170-mailbox-fix.patch` | исправление mailbox-пути P2P |
+| `name-string.patch` | имя устройства в lspci/nvidia-smi |
+| `bar1-resize-unlock.patch` | увеличение BAR1 (в `local-only` не применяется) |
+| `cmp-sku-mask.patch` | маска SKU |
+| `pcie-gen3-disable-forced-gen2.patch` | **не в порядке по умолчанию**: снимает принудительный Gen2, нужен для Gen3 |
+
+Профиль `20c2-hw80` собирается с `PCIE_POLICY=preserve` и `IO_POLICY=local-only`:
+Gen2 не форсируется, Static BAR1 и mailbox в основной модуль не добавляются (для 80 ГиБ это опасно).
+
+Опционально: [`driver/optional/hbm-page-retirement/`](../driver/optional/hbm-page-retirement) —
+вывод одной дефектной 64-КиБ страницы HBM (см. [HBM page retirement](HBM-PAGE-RETIREMENT.ru.md)).
+
 ## 4. Обязательная проверка всех 80 ГиБ
 
 Память — не единственный критерий: число SM должно совпадать с дампом фьюзов (110/122/126/128).
@@ -317,6 +345,36 @@ cmp-hbm-temp
 ```
 
 `Hottest` — это максимум среди реальных датчиков стеков HBM, а не отдельный физический датчик.
+
+## 7a. Gen3 и Gen4 — следующий шаг, а не часть установки
+
+**Важно:** опубликованный драйвер `20c2-hw80` — это 80 ГиБ + P2P. Gen3/Gen4 в него **не входят**:
+
+| Что | Где |
+|---|---|
+| Gen2 не форсируется (`preserve`) | профиль драйвера |
+| Gen3 | отдельный патч `pcie-gen3-disable-forced-gen2.patch` + скрипт [`scripts/cmp-gen3-20c2`](../scripts/cmp-gen3-20c2) |
+| Gen4 | отдельный профиль `20c2-hw80-gen3-gen4` + [`scripts/cmp-gen4-e1-20c2`](../scripts/cmp-gen4-e1-20c2) и [`scripts/cmp-gen4-20c2`](../scripts/cmp-gen4-20c2) |
+| Автозапуск после загрузки | [`scripts/cmp170-gen4-all-20c2.sh`](../scripts/cmp170-gen4-all-20c2.sh) + [`systemd/cmp170-gen4.service`](../systemd/cmp170-gen4.service) |
+
+Порядок для каждой карты, по одной попытке за загрузку:
+
+```bash
+BDF=0000:81:00.0        # подставить свой BDF
+sudo ./scripts/cmp-gen3-20c2 "$BDF"
+sudo ./scripts/cmp-gen4-e1-20c2 "$BDF" --apply
+sudo ./scripts/cmp-gen4-20c2 "$BDF"
+```
+
+Подробности и измерения — в отдельных статьях:
+
+- [PCIe Gen3: статус и путь](PCIE-GEN3-STATUS.ru.md)
+- [PCIe Gen4 x16: патчи, фьюзы, риски и результаты](PCIE-GEN4-2026-11-22.ru.md)
+
+**Риски Gen4 (с нашей практики):** на двухсокетном EPYC записи E1 в `LINK_CONFIG_0` в 5 из 15 попыток
+вешали хост (лечится BMC power cycle); на Intel-стенде зависаний не было. Не запускать E1/retrain
+на сервере с активной нагрузкой CUDA/vLLM, не автоматизировать повторы, не трогать несколько карт сразу.
+Оставлять Gen3 рабочим до подтверждённого Gen4.
 
 ## 8. Откат
 

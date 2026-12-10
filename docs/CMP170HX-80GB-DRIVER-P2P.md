@@ -182,6 +182,34 @@ dmesg -T | grep -iE 'SEC2_DEBUG|NVRM|Xid|AER' | tail -200
 
 `81920 MiB` is expected, but it is only the first check.
 
+## 3a. What the driver contains: patch list
+
+[`driver/patches/`](../driver/patches) holds 14 patches; the order is fixed in
+[`driver/build.sh`](../driver/build.sh).
+
+| Patch | Purpose |
+|---|---|
+| `sec2-postbl-plm-ss-cfg.patch` | SEC2/PLM and speed-select after Booter |
+| `booter-verify.patch` | Booter load verification (required for 80 GiB) |
+| `late-pma.patch` | late PMA extension for 80 GiB |
+| `bar0-pramin-clamp.patch` | BAR0 clamp protection |
+| `ce-scrub-workarounds.patch` | CE-scrub workarounds |
+| `persistent-sw-state.patch` | state policy (`restart-on-close`) |
+| `pcie-gen2.patch` | force Gen2 (not used by `20c2-hw80`) |
+| `pcie-gen2-probe-retrain.patch` | probe retrain (same) |
+| `p2p-bar1-610.patch` | Static BAR1 for the 64 GiB path (skipped in `local-only`) |
+| `p2p-cmp170-mailbox-fix.patch` | mailbox P2P fix |
+| `name-string.patch` | device name shown by lspci/nvidia-smi |
+| `bar1-resize-unlock.patch` | BAR1 resize (skipped in `local-only`) |
+| `cmp-sku-mask.patch` | SKU mask |
+| `pcie-gen3-disable-forced-gen2.patch` | **not in the default order**: removes forced Gen2, required for Gen3 |
+
+The `20c2-hw80` profile builds with `PCIE_POLICY=preserve` and `IO_POLICY=local-only`:
+Gen2 is not forced, Static BAR1 and mailbox are not added to the main module (dangerous for 80 GiB).
+
+Optional: [`driver/optional/hbm-page-retirement/`](../driver/optional/hbm-page-retirement) retires one
+defective 64 KiB HBM page (see [HBM page retirement](HBM-PAGE-RETIREMENT.md)).
+
 ## 4. Mandatory 80 GiB validation
 
 Memory alone is not the criterion: the SM count must match the fuse dump (110/122/126/128).
@@ -310,6 +338,35 @@ cmp-hbm-temp
 ```
 
 `Hottest` is the maximum of the real HBM stack sensors, not a separate physical sensor.
+
+## 7a. Gen3 and Gen4 — a later step, not part of the installation
+
+The published `20c2-hw80` driver provides 80 GiB + P2P. Gen3/Gen4 are **not** included:
+
+| Item | Where |
+|---|---|
+| Gen2 not forced (`preserve`) | driver profile |
+| Gen3 | `pcie-gen3-disable-forced-gen2.patch` + [`scripts/cmp-gen3-20c2`](../scripts/cmp-gen3-20c2) |
+| Gen4 | separate `20c2-hw80-gen3-gen4` profile + [`scripts/cmp-gen4-e1-20c2`](../scripts/cmp-gen4-e1-20c2) and [`scripts/cmp-gen4-20c2`](../scripts/cmp-gen4-20c2) |
+| Boot automation | [`scripts/cmp170-gen4-all-20c2.sh`](../scripts/cmp170-gen4-all-20c2.sh) + [`systemd/cmp170-gen4.service`](../systemd/cmp170-gen4.service) |
+
+One attempt per card per boot:
+
+```bash
+BDF=0000:81:00.0
+sudo ./scripts/cmp-gen3-20c2 "$BDF"
+sudo ./scripts/cmp-gen4-e1-20c2 "$BDF" --apply
+sudo ./scripts/cmp-gen4-20c2 "$BDF"
+```
+
+Details and measurements:
+
+- [PCIe Gen3 status](PCIE-GEN3-STATUS.md)
+- [PCIe Gen4 x16: patches, fuses, risks, results](PCIE-GEN4-2026-11-22.md)
+
+**Gen4 risks:** on a dual-socket EPYC, E1 writes to `LINK_CONFIG_0` hung the host in 5 of 15 attempts
+(BMC power cycle required); no hangs on the Intel bench. Never run E1/retrain on a busy CUDA/vLLM host,
+never loop retries, never touch several cards at once. Keep Gen3 working until Gen4 is proven.
 
 ## 8. Rollback
 
