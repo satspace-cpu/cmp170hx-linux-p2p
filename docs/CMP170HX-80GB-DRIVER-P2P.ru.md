@@ -49,6 +49,23 @@ GPU latency:              2.19–2.26 us
 текущего состояния физическую скорость проверяйте через `lspci`: патченный RM
 может отображать Gen3 в `nvidia-smi`, хотя endpoint реально обучен на Gen4 x16.
 
+## Быстрый старт
+
+```bash
+git clone https://github.com/satspace-cpu/cmp170hx-linux-p2p.git
+cd cmp170hx-linux-p2p
+sudo ./scripts/install-80gb-driver.sh    # резервная копия + сборка 610.57.04 (20C2-HW80) + установка
+sudo reboot
+
+# после загрузки
+nvidia-smi --query-gpu=memory.total,pci.link.gen.current,pci.link.width.current --format=csv
+nvcc -O2 -o smcount scripts/smcount.c && ./smcount      # SM должен совпасть с дампом фьюзов
+dmesg -T | grep -E 'late PMA|Booter|Xid' | tail -20
+```
+
+Ожидается: `81920 MiB`, одна успешная инициализация, `Xid 0`. P2P — разделы 5–6 (и предупреждение:
+оставшийся `module_blacklist=gpu_unlock` молча отключает P2P).
+
 ## 1. Обязательные условия и резервная копия
 
 Нужны аппаратно разблокированная карта, KVM/физический доступ, отключённый Secure Boot, headers текущего ядра и уже установленный userspace NVIDIA `610.57.04`.

@@ -49,6 +49,20 @@ The initial two-GPU Gen2 x16 validation measured 5.28–5.30 GB/s one-way and
 state, verify physical speed with `lspci`: patched RM can display Gen3 in
 `nvidia-smi` while the endpoint is actually trained at Gen4 x16.
 
+## Quick start
+
+```bash
+git clone https://github.com/satspace-cpu/cmp170hx-linux-p2p.git
+cd cmp170hx-linux-p2p
+sudo ./scripts/install-80gb-driver.sh
+sudo reboot
+
+# after boot
+nvidia-smi --query-gpu=memory.total,pci.link.gen.current,pci.link.width.current --format=csv
+nvcc -O2 -o smcount scripts/smcount.c && ./smcount
+dmesg -T | grep -E 'late PMA|Booter|Xid' | tail -20
+```
+
 ## 1. Prerequisites and backup
 
 You need a hardware-unlocked card, KVM or physical recovery access, Secure Boot disabled, matching kernel headers, and the NVIDIA `610.57.04` userspace stack already installed.
