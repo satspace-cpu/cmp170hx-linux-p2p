@@ -1,0 +1,17 @@
+CUDA GPU0: NVIDIA CMP 170HX, PCI 0000:02:00.0
+CUDA GPU1: NVIDIA A100 80GB PCIe, PCI 0000:03:00.0
+CAPABILITY GPU0->GPU1=1 GPU1->GPU0=1
+BASELINE GPU0->GPU1 host-staged=5.93 GB/s
+BASELINE GPU1->GPU0 host-staged=5.84 GB/s
+PASS cudaMemcpyPeer GPU0->GPU1 (1048576 words)
+PASS cudaMemcpyPeer GPU1->GPU0 (1048576 words)
+PASS SM remote read GPU0<-GPU1 (1048576 words)
+PASS SM remote read GPU1<-GPU0 (1048576 words)
+PASS SM remote write GPU0->GPU1 (1048576 words)
+PASS SM remote write GPU1->GPU0 (1048576 words)
+BANDWIDTH GPU0->GPU1 peer=10.24 GB/s host-staged=5.93 GB/s
+BANDWIDTH GPU1->GPU0 peer=10.24 GB/s host-staged=5.84 GB/s
+BANDWIDTH GPU0<->GPU1 peer-bidirectional=19.70 GB/s
+LATENCY GPU0->GPU1 peer=5.50 us
+LATENCY GPU1->GPU0 peer=5.43 us
+RESULT correctness=PASS
