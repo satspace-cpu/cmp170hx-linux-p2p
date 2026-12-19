@@ -23,6 +23,21 @@ Use it only with the dedicated 80 GiB NVIDIA driver profile documented in
 [`docs/CMP170HX-80GB-DRIVER-P2P.md`](../docs/CMP170HX-80GB-DRIVER-P2P.md).
 Do not combine it with `RMForceStaticBar1=1` or `RMPcieP2PType=1`.
 
+## `gpu-unlock-3.0.0-beta-a100-p2p-20b5.patch`
+
+Adds the A100 profile to the same `gpu-unlock 3.0.0-beta` companion (apply **after**
+`gpu-unlock-3.0.0-beta-20c2-hw80-p2p.patch`, same base commit `50c30a31...`).
+It writes the two WPR1 registers into `ga100_hbm_access` and registers a new family
+`A100 80GB PCIe hw80 P2P` with `p2p = true` and the handover table.
+
+```bash
+git apply --unidiff-zero /path/to/gpu-unlock-3.0.0-beta-20c2-hw80-p2p.patch
+git apply --unidiff-zero /path/to/gpu-unlock-3.0.0-beta-a100-p2p-20b5.patch
+```
+
+With both patches the `gpu_unlock` companion enables P2P on A100 80GB PCIe and mixed
+A100↔CMP pairs. Verified numbers and procedure: [`docs/P2P-A100.md`](../docs/P2P-A100.md).
+
 ## `p2p-cmp170-mailbox-fix.patch`
 
 This is the CMP 170HX-specific fix discovered during testing of NVIDIA Open GPU Kernel Modules 610.43.03.

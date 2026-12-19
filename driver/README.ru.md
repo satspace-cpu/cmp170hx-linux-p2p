@@ -13,6 +13,7 @@
 | `build.sh` | сборка: скачивает `open-gpu-kernel-modules`, применяет патчи, профиль геометрии, установка |
 | `patches/` | 14 патчей (Booter/SEC2, late PMA, BAR0, PCIe, P2P, SKU-маска) |
 | `patches/pcie-gen3-disable-forced-gen2.patch` | не входит в порядок по умолчанию; нужен для Gen3 |
+| `patches/a100-20b5-guard.patch` | не входит в стандартный порядок; пропускает PCIe-блок для ID, отличных от `20c2/2082`, чтобы сборка работала на сконвертированной A100 — см. [docs/A100-HYBRID-DRIVER.ru.md](../docs/A100-HYBRID-DRIVER.ru.md) |
 | `optional/hbm-page-retirement/` | опциональный патч выборочного вывода дефектной 64-КиБ страницы |
 
 Рядом в репозитории: `common/constants.yaml` (профили и геометрия), `tools/read-constants.py`.

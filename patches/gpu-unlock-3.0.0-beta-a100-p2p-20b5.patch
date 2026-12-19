@@ -1,0 +1,24 @@
+--- a/recipes.c
++++ b/recipes.c
+@@ -269,5 +269,8 @@
+ static const struct gu_reg_write ga100_hbm_access[] = {
+ 	GU_WRITE(GU_FBPA_CONFIG_PLM_OFFSET, 0xffffffff),
+ 	GU_WRITE(GU_FBPA_HBMPLL_PLM_OFFSET, 0xffffffff),
++	/* Converted 20b5: use the same transaction as the hw80 peer. */
++	GU_WRITE(GU_WPR1_ADDR_HI_OFFSET, 0),
++	GU_WRITE(GU_WPR1_ADDR_LO_OFFSET, 0x1ffffe00),
+ };
+ 
+@@ -629,4 +632,4 @@
+-/* A100 needs only host access for the existing HBM governor. */
++/* Local converted 20b5 cards only. Preserve the A100 HBM settings. */
+ static const struct gu_family ga100_hbm = {
+-	.name = "A100 80GB PCIe",
++	.name = "A100 80GB PCIe hw80 P2P",
+ 	.rom = { .p8_min_mhz = 135, .gpc_offset_mhz = 1000 },
+@@ -635,3 +638,5 @@
+ 	.privileged = GU_WRITE_TABLE(ga100_hbm_access),
++	.p2p = true,
++	.handover = GU_WRITE_TABLE(ga100_handover),
+ 	.fw = &ga100_fw,
+ 	.booter = &sec2_ga100,

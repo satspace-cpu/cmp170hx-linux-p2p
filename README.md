@@ -7,6 +7,8 @@
 **New (2026-11-26): [PCIe Gen4 x16 on 4× 80 GiB CMP 170HX: driver path, real measurements and graphs](docs/PCIE-GEN4-2026-11-22.md) · [Русская версия](docs/PCIE-GEN4-2026-11-22.ru.md).** All four cards train at 16 GT/s x16; pinned H2D reaches 24.17–24.38 GiB/s and bidirectional CUDA P2P reaches 46.84–48.50 GB/s. The boot service reproduced Gen4 and 47.18–49.11 GB/s P2P after reboot.
 
 **New (2026-11-30): [128 GiB BAR1 on each of 4× hardware-unlocked 80 GiB CMP 170HX](docs/BAR1-128GB-80GB.md) · [Русский](docs/BAR1-128GB-80GB.ru.md).** Linux and NVML report `131072 MiB` BAR1 per card; Gen4 x16 and all 12 P2P pairs remain functional, with 47.59–48.88 GB/s bidirectional bandwidth.
+**New (2026-12-19): [A100 80GB PCIe after conversion: driver, hybrid driver and P2P](docs/A100-80GB-DRIVER.md) · [Русский](docs/A100-80GB-DRIVER.ru.md).** CMP 170HX cards converted to `10de:20b5` with A100 VBIOS `92.00.A0.00.03` run on the stock NVIDIA driver; the hybrid 610.57.04 build makes one driver serve both `20c2` and `20b5`; with the A100 `gpu_unlock` patch P2P works A100↔A100 and A100↔CMP at 25–26 GB/s one-way / 49 GB/s bidirectional. Docs: [hybrid](docs/A100-HYBRID-DRIVER.md) · [P2P](docs/P2P-A100.md)
+
 
 [Русская версия](README.ru.md) · **[80 GiB driver + P2P](docs/CMP170HX-80GB-DRIVER-P2P.md)** · [Physical x4→x16 mod](docs/PCIE-X16-HARDWARE-MOD.md) · [Benchmarks](docs/BENCHMARKS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
@@ -25,6 +27,7 @@ A beginner-friendly end-to-end guide for NVIDIA CMP 170HX owners.
 > |---|---|---|
 > | stock / software-unlocked **64 GiB** | `cmpunlocker` 8gb profile + Static BAR1 P2P | this README, stages 1–5 |
 > | **hardware-unlocked 80 GiB** (`20c2`, voltage glitch) | separate driver profile `20c2-hw80` + `gpu_unlock` companion | **[80 GiB driver + P2P](docs/CMP170HX-80GB-DRIVER-P2P.md)** — source: [`driver/`](driver), one command: `sudo ./scripts/install-80gb-driver.sh` |
+> | **converted A100 80GB PCIe** (`20b5`, A100 VBIOS) | stock NVIDIA driver or our hybrid 610.57.04; P2P via patched `gpu_unlock` | **[A100 driver](docs/A100-80GB-DRIVER.md)** · [hybrid](docs/A100-HYBRID-DRIVER.md) · [P2P](docs/P2P-A100.md) |
 >
 > Gen3/Gen4 ([guide](docs/PCIE-GEN4-2026-11-22.md)) is a **later step** on top of a working 80 GiB driver, not an installation path.
 

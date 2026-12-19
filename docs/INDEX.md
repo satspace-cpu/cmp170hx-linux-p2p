@@ -22,6 +22,8 @@ This repository is intended to be a practical map for CMP 170HX owners, from a n
 10. **Compare P2P implementations and limits** — [`P2P-ALTERNATIVE-PATHS.md`](P2P-ALTERNATIVE-PATHS.md) / [Русский](P2P-ALTERNATIVE-PATHS.ru.md)
 11. **See measured results** — [`BENCHMARKS.md`](BENCHMARKS.md)
 12. **Troubleshoot** — [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) · [RU](TROUBLESHOOTING.ru.md)
+13. **Converted A100 80GB PCIe (`20b5`): driver, hybrid driver and P2P** — [`A100-80GB-DRIVER.md`](A100-80GB-DRIVER.md) / [`A100-HYBRID-DRIVER.md`](A100-HYBRID-DRIVER.md) / [`P2P-A100.md`](P2P-A100.md) / [Русский](A100-80GB-DRIVER.ru.md)
+
 
 ## Frontier / research
 

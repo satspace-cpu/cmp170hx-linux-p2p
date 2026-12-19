@@ -13,6 +13,7 @@ This is the `cmpunlocker` branch with a separate profile for **hardware-unlocked
 | `build.sh` | build: downloads `open-gpu-kernel-modules`, applies patches, sets memory geometry, installs |
 | `patches/` | 14 patches (Booter/SEC2, late PMA, BAR0, PCIe, P2P, SKU mask) |
 | `patches/pcie-gen3-disable-forced-gen2.patch` | not in the default order; required for Gen3 |
+| `patches/a100-20b5-guard.patch` | not in the default order; skips the PCIe block for non-`20c2/2082` IDs so the same build works on converted A100 — see [docs/A100-HYBRID-DRIVER.md](../docs/A100-HYBRID-DRIVER.md) |
 | `optional/hbm-page-retirement/` | optional patch that retires one defective 64 KiB page |
 
 Next to this directory: `common/constants.yaml` (profiles and geometry), `tools/read-constants.py`.

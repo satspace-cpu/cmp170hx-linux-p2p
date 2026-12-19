@@ -1,0 +1,20 @@
+--- a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
++++ b/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
+@@ -4957,6 +4957,9 @@
+ 
+ 
+         {
++            NvU32 pcieDevId = pGpu->idInfo.PCIDeviceID >> 16;
++            if ((pcieDevId == 0x20C2) || (pcieDevId == 0x2082))
++            {
+             #define PCIE_GEN2_LINK_CAP_ADDR         0x00088084U
+             #define PCIE_GEN2_LINK_CAP2_ADDR        0x000880a4U
+             #define PCIE_GEN2_LINK_CTRL_2_ADDR      0x000880a8U
+@@ -5207,6 +5210,7 @@
+                       GPU_REG_RD32(pGpu, PCIE_GEN2_XP3G_VAL_BASE + 0xCU),
+                       GPU_REG_RD32(pGpu, 0x0008841cU),
+                       PCIE_LINK_SPEED_OF(statAfter));
++            }
+         }
+ 
+         plmStatus = kgspSec2PostblTimingRebuildStockSignature(pGpu, pKernelGsp);
