@@ -1,15 +1,20 @@
-diff -Naur a/src/nvidia/generated/g_kernel_gsp_nvoc.h b/src/nvidia/generated/g_kernel_gsp_nvoc.h
---- a/src/nvidia/generated/g_kernel_gsp_nvoc.h
-+++ b/src/nvidia/generated/g_kernel_gsp_nvoc.h
-@@ -545,2 +545,4 @@
+diff -ruN a/src/nvidia/generated/g_kernel_gsp_nvoc.h b/src/nvidia/generated/g_kernel_gsp_nvoc.h
+--- a/src/nvidia/generated/g_kernel_gsp_nvoc.h	2026-08-04 00:41:34.000000000 +0300
++++ b/src/nvidia/generated/g_kernel_gsp_nvoc.h	2026-12-21 21:43:29.581789798 +0300
+@@ -543,6 +543,8 @@
+     NvU8 *pGspRmBootUcodeImage;
+     RM_RISCV_UCODE_DESC *pGspRmBootUcodeDesc;
      MEMORY_DESCRIPTOR *pGspUCodeRadix3Descriptor;
 +    NvU8 *pStockSignatureData;
 +    NvU64 stockSignatureSize;
      MEMORY_DESCRIPTOR *pSignatureMemdesc;
-diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
---- a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
-+++ b/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
-@@ -101,4 +101,30 @@
+     GspSystemInfo *pSystemInfo;
+     NvU32 regTableSize;
+diff -ruN a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c
+--- a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c	2026-08-04 00:41:34.000000000 +0300
++++ b/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c	2026-12-21 21:43:29.597181923 +0300
+@@ -100,6 +100,32 @@
+ #include "ctrl/ctrl208f/ctrl208fucodeinstrumentation.h"
  #endif
  
 +#define SEC2_POSTBL_TIMING_CMP_170HX_8GB_PCI_DEVICE_ID   0x20C2
@@ -40,6 +45,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
 +
  #include "crashcat/crashcat_report.h"
  
+ 
 @@ -4802,7 +4828,7 @@
      *pbRetry = NV_FALSE;
  
@@ -49,11 +55,10 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
          (!pGpu->getProperty(pGpu, PDB_PROP_GPU_PREINITIALIZED_WPR_REGION)))
      {
          NV_PRINTF(LEVEL_ERROR, "unexpected WPR2 already up, cannot proceed with booting GSP\n");
-@@ -4812,6 +4838,16 @@
- 
+@@ -4813,6 +4839,16 @@
      // Populate WPR meta structure (requires knowing FB size on dGPU, which depends on GFW_BOOT)
      NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, kgspPopulateWprMeta_HAL(pGpu, pKernelGsp, pGspFw));
-+
+ 
 +    if (_kgspSec2PostblTimingEnabled(pGpu))
 +    {
 +        NV_PRINTF(LEVEL_ERROR,
@@ -63,10 +68,11 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
 +                  SEC2_POSTBL_TIMING_WPR_META(pKernelGsp)->gspFwWprEnd,
 +                  SEC2_POSTBL_TIMING_WPR_META(pKernelGsp)->gspFwHeapSize);
 +    }
- 
++
      {
          // If the new FB layout requires a scrubber ucode to scrub additional space, prepare it now
-@@ -4821,6 +4857,124 @@
+         NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, _kgspPrepareScrubberImageIfNeeded(pGpu, pKernelGsp));
+@@ -4821,6 +4857,148 @@
      // Setup arguments for bootstrapping GSP
      NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, kgspPrepareForBootstrap_HAL(pGpu, pKernelGsp, KGSP_BOOT_MODE_NORMAL));
  
@@ -86,6 +92,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
 +            { 0x00088ff8U, 0xffffffffU, "XVE_C" },
 +            { 0x00823b00U, 0xffffffffU, "FEAT2" },
 +            { 0x008200fcU, 0xffffffffU, "OPT_PLM" },
++            { 0x008200d8U, 0xffffffffU, "RECONFIG_PLM" },
 +            { 0x0000c840U, 0xffffffffU, "PJTAG_PLM" },
 +            { 0x0000c848U, 0xffffffffU, "PJTAG_SEC_PLM" },
 +        };
@@ -96,7 +103,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
 +                  "SEC2_DEBUG: saved WPR2 lo=0x%08x hi=0x%08x\n",
 +                  wpr2Lo, wpr2Hi);
 +
-+        for (plmIdx = 0; plmIdx < 11; plmIdx++)
++        for (plmIdx = 0; plmIdx < 12; plmIdx++)
 +        {
 +            NvBool opened = NV_FALSE;
 +            for (attempt = 0; attempt < 2 && !opened; attempt++)
@@ -168,6 +175,29 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
 +                      devId);
 +        }
 +
++        {
++            NvU32 reconfigEnable = 0;
++            (void)osReadRegistryDword(pGpu, "CmpReconfig", &reconfigEnable);
++            if (reconfigEnable == 1)
++            {
++            NvU32 gpc;
++            NvU32 gpcDisable = GPU_REG_RD32(pGpu, 0x00820350U);
++            NV_PRINTF(LEVEL_ERROR,
++                      "SEC2_DEBUG: SM-RECONFIG start OPT_GPC_DISABLE=0x%08x\n",
++                      gpcDisable);
++            for (gpc = 0; gpc < 8; gpc++)
++            {
++                NvU32 statBefore = GPU_REG_RD32(pGpu, 0x00820c38U + gpc * 4U);
++                NvU32 statAfter;
++                GPU_REG_WR32(pGpu, 0x00820a40U + gpc * 4U, 0x000000ffU);
++                statAfter = GPU_REG_RD32(pGpu, 0x00820c38U + gpc * 4U);
++                NV_PRINTF(LEVEL_ERROR,
++                          "SEC2_DEBUG: SM-RECONFIG GPC%u OVR<-0xff STATUS 0x%08x->0x%08x\n",
++                          gpc, statBefore, statAfter);
++            }
++            }
++        }
++
 +        plmStatus = kgspSec2PostblTimingRebuildStockSignature(pGpu, pKernelGsp);
 +        if (plmStatus != NV_OK)
 +        {
@@ -191,7 +221,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
      // Release the API lock if relaxed locking for parallel init is enabled
      NvBool bRelaxedLocking = _kgspShouldRelaxGspInitLocking(pGpu);
      if (bRelaxedLocking)
-@@ -5662,6 +5816,84 @@
+@@ -5662,6 +5840,84 @@
      pKernelGsp->gspRmBootUcodeSize   = 0;
  }
  
@@ -276,7 +306,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
  static NV_STATUS
  _kgspCreateSignatureMemdesc
  (
-@@ -5672,6 +5904,9 @@
+@@ -5672,6 +5928,9 @@
  {
      NV_STATUS status = NV_OK;
      NvU8 *pSignatureVa = NULL;
@@ -286,7 +316,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
      NvU64 flags = MEMDESC_FLAGS_NONE;
  
      if (confComputeForceUnprotAlloc(pGpu))
-@@ -5682,7 +5917,7 @@
+@@ -5682,7 +5941,7 @@
      // NOTE: align to 256 because that's the alignment needed for Booter DMA
      NV_CHECK_OK_OR_RETURN(LEVEL_ERROR,
          memdescCreate(&pKernelGsp->pSignatureMemdesc, pGpu,
@@ -295,7 +325,7 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
              NV_TRUE, ADDR_SYSMEM, NV_MEMORY_CACHED, flags));
  
      memdescTagAlloc(status,
-@@ -5694,8 +5929,48 @@
+@@ -5694,8 +5953,48 @@
          (pSignatureVa != NULL) ? NV_OK : NV_ERR_INSUFFICIENT_RESOURCES,
          fail_alloc);
  
@@ -346,13 +376,10 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
  
      memdescUnmapInternal(pGpu, pKernelGsp->pSignatureMemdesc, 0);
      pSignatureVa = NULL;
-@@ -5709,6 +5984,69 @@
-     memdescDestroy(pKernelGsp->pSignatureMemdesc);
-     pKernelGsp->pSignatureMemdesc = NULL;
+@@ -5712,6 +6011,69 @@
+     return status;
+ }
  
-+    return status;
-+}
-+
 +NV_STATUS
 +kgspSec2PostblTimingRebuildStockSignature(OBJGPU *pGpu, KernelGsp *pKernelGsp)
 +{
@@ -413,10 +440,13 @@ diff -Naur a/src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c b/src/nvidia/src/kernel/
 +    memdescDestroy(pKernelGsp->pSignatureMemdesc);
 +    pKernelGsp->pSignatureMemdesc = NULL;
 +
-     return status;
- }
- 
-@@ -6612,6 +6950,51 @@
++    return status;
++}
++
+ /*!
+  * Verify that the version embedded in the .fwversion section of the ELF given
+  * by pElfData and elfDataSize matches our NV_VERSION_STRING.
+@@ -6612,6 +6974,51 @@
  {
      GspStaticConfigInfo *pGSCI = GPU_GET_GSP_STATIC_INFO(pGpu);
  

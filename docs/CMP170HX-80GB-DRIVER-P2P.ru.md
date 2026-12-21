@@ -196,7 +196,7 @@ dmesg -T | grep -iE 'SEC2_DEBUG|NVRM|Xid|AER' | tail -200
 
 | Патч | Назначение |
 |---|---|
-| `sec2-postbl-plm-ss-cfg.patch` | SEC2/PLM и speed-select: конфигурация после Booter |
+| `sec2-postbl-plm-ss-cfg.patch` | SEC2/PLM и speed-select: конфигурация после Booter (включая SM RECONFIG под гейтом `CmpReconfig`) |
 | `booter-verify.patch` | проверка загрузки Booter (нужна для 80 ГиБ) |
 | `late-pma.patch` | позднее расширение PMA под 80 ГиБ |
 | `bar0-pramin-clamp.patch` | ограничение BAR0 (защита от «отравленного» BAR0) |
@@ -378,6 +378,57 @@ sudo ./scripts/cmp-gen4-20c2 "$BDF"
 вешали хост (лечится BMC power cycle); на Intel-стенде зависаний не было. Не запускать E1/retrain
 на сервере с активной нагрузкой CUDA/vLLM, не автоматизировать повторы, не трогать несколько карт сразу.
 Оставлять Gen3 рабочим до подтверждённого Gen4.
+
+## 7b. SM RECONFIG: до +4 SM через `CmpReconfig=1` (опционально)
+
+В драйвере `20c2-hw80` уже есть блок SM RECONFIG из
+`sec2-postbl-plm-ss-cfg.patch`. При загрузке GSP драйвер может
+переопределить маску TPC по GPC и вернуть SM, выключенные floorsweep по
+фьюзам. Опция **по умолчанию выключена** и управляется DWORD в реестре:
+`CmpReconfig=1`.
+
+- Только для аппаратно разблокированных 80 ГиБ карт **CMP 170HX `10de:20c2`**.
+  A100 (`20b5`) и 8 ГиБ карт не касается.
+- Ожидаемо до **+4 SM** (например 114 -> 118 или 108 -> 112); результат
+  зависит от дефектных масок конкретной карты.
+- Это драйверный override: фьюзы не прожигаются, VBIOS не меняется,
+  выключается `CmpReconfig=0` и холодной перезагрузкой.
+- Если модуль собран до 21.12.2026 — пересоберите его с текущим
+  `sec2-postbl-plm-ss-cfg.patch` (блок с гейтом). Проверить модуль:
+
+```bash
+strings /lib/modules/$(uname -r)/updates/cmpunlocker/nvidia.ko | grep -E 'CmpReconfig|SM-RECONFIG'
+```
+
+Включение:
+
+```text
+# /etc/modprobe.d/cmp-gen3.conf
+options nvidia NVreg_EnablePCIeGen3=1 NVreg_RegistryDwords="RmForceEnableGen2=1;RMPcieLinkSpeed=0x5;CmpGen3=1;CmpReconfig=1"
+```
+
+```bash
+sudo update-initramfs -u -k "$(uname -r)"
+sudo reboot
+```
+
+Проверка:
+
+```bash
+sudo dmesg | grep -E 'SM-RECONFIG|OPT_GPC_DISABLE'
+nvidia-smi -q | grep -iE 'SM|Xid'
+```
+
+Ожидается одна строка `SEC2_DEBUG: SM-RECONFIG start OPT_GPC_DISABLE=0x...`
+и 8 строк `SEC2_DEBUG: SM-RECONFIG GPCn OVR<-0xff STATUS 0x...->0x...`.
+Сравните число SM с фьюзовым планом (прирост не больше +4) и убедитесь,
+что в журнале нет Xid.
+
+Откат: `CmpReconfig=0` (или удалить) и холодная перезагрузка. Фьюзы и VBIOS
+не меняются.
+
+**Важно:** если после включения `nvidia-smi` зависает или появился Xid —
+сразу вернуть `CmpReconfig=0` и холодно перезагрузиться. Повторы не делать.
 
 ## 8. Откат
 

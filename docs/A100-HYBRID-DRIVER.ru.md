@@ -65,6 +65,16 @@ options nvidia NVreg_NvLinkDisable=1
 Если в системе есть CMP-карты — `gpu_unlock` (см. [CMP170HX-80GB-DRIVER-P2P.ru.md](CMP170HX-80GB-DRIVER-P2P.ru.md)),
 GRUB: `gpu_unlock.targets=all gpu_unlock.hbm_governor=0 gpu_unlock.resume=0`.
 
+### SM RECONFIG для CMP-карт
+
+`CmpReconfig=1` в конфигурации выше включает драйверный SM RECONFIG для
+CMP 170HX (`20c2`) в смешанной сборке; на A100 (`20b5`) он не действует.
+На аппаратно разблокированной 80 ГиБ карте он может вернуть до **+4 SM**.
+Условия, проверка по dmesg (`SM-RECONFIG`) и откат (`CmpReconfig=0` +
+холодная перезагрузка) описаны в
+[руководстве по драйверу CMP 170HX 80 ГиБ](CMP170HX-80GB-DRIVER-P2P.ru.md)
+(раздел 7b).
+
 ## Проверка
 
 ```bash

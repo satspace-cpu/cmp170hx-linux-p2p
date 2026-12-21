@@ -65,6 +65,15 @@ options nvidia NVreg_NvLinkDisable=1
 If the system contains CMP cards — `gpu_unlock` (see [CMP170HX-80GB-DRIVER-P2P.md](CMP170HX-80GB-DRIVER-P2P.md)),
 GRUB: `gpu_unlock.targets=all gpu_unlock.hbm_governor=0 gpu_unlock.resume=0`.
 
+### SM RECONFIG for CMP cards
+
+`CmpReconfig=1` in the configuration above enables the driver SM RECONFIG
+override for the CMP 170HX (`20c2`) cards in a mixed build; it has no effect
+on A100 (`20b5`). It can re-enable up to **+4 SMs** on a hardware-unlocked
+80 GiB card. Requirements, dmesg verification (`SM-RECONFIG`) and rollback
+(`CmpReconfig=0` + cold boot) are described in the
+[CMP 170HX 80 GiB driver guide](CMP170HX-80GB-DRIVER-P2P.md) (section 7b).
+
 ## Verify
 
 ```bash

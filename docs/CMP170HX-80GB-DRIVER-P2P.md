@@ -189,7 +189,7 @@ dmesg -T | grep -iE 'SEC2_DEBUG|NVRM|Xid|AER' | tail -200
 
 | Patch | Purpose |
 |---|---|
-| `sec2-postbl-plm-ss-cfg.patch` | SEC2/PLM and speed-select after Booter |
+| `sec2-postbl-plm-ss-cfg.patch` | SEC2/PLM and speed-select after Booter (includes the `CmpReconfig`-gated SM RECONFIG override) |
 | `booter-verify.patch` | Booter load verification (required for 80 GiB) |
 | `late-pma.patch` | late PMA extension for 80 GiB |
 | `bar0-pramin-clamp.patch` | BAR0 clamp protection |
@@ -370,6 +370,57 @@ Details and measurements:
 **Gen4 risks:** on a dual-socket EPYC, E1 writes to `LINK_CONFIG_0` hung the host in 5 of 15 attempts
 (BMC power cycle required); no hangs on the Intel bench. Never run E1/retrain on a busy CUDA/vLLM host,
 never loop retries, never touch several cards at once. Keep Gen3 working until Gen4 is proven.
+
+## 7b. SM RECONFIG: up to +4 SMs with `CmpReconfig=1` (optional)
+
+The `20c2-hw80` driver already contains the SM RECONFIG block from
+`sec2-postbl-plm-ss-cfg.patch`. During GSP boot the driver can override the
+per-GPC TPC mask and re-enable SMs that the fuse floorsweep leaves disabled.
+The option is **off by default** and is controlled by a registry DWORD:
+`CmpReconfig=1`.
+
+- Only for hardware-unlocked 80 GiB **CMP 170HX `10de:20c2`** cards. A100
+  (`20b5`) and 8 GiB cards are not affected.
+- Expect up to **+4 SM** (for example 114 -> 118 or 108 -> 112); the result
+  depends on the card's defect masks.
+- This is a driver-side override: no fuse is burned, the VBIOS is unchanged,
+  and it is switched off with `CmpReconfig=0` and a cold boot.
+- If your module was built before December 21, 2026, rebuild it with the
+  current `sec2-postbl-plm-ss-cfg.patch` (the gated block). Check the module:
+
+```bash
+strings /lib/modules/$(uname -r)/updates/cmpunlocker/nvidia.ko | grep -E 'CmpReconfig|SM-RECONFIG'
+```
+
+Enable:
+
+```text
+# /etc/modprobe.d/cmp-gen3.conf
+options nvidia NVreg_EnablePCIeGen3=1 NVreg_RegistryDwords="RmForceEnableGen2=1;RMPcieLinkSpeed=0x5;CmpGen3=1;CmpReconfig=1"
+```
+
+```bash
+sudo update-initramfs -u -k "$(uname -r)"
+sudo reboot
+```
+
+Verify:
+
+```bash
+sudo dmesg | grep -E 'SM-RECONFIG|OPT_GPC_DISABLE'
+nvidia-smi -q | grep -iE 'SM|Xid'
+```
+
+Expected: one `SEC2_DEBUG: SM-RECONFIG start OPT_GPC_DISABLE=0x...` line and
+8 lines `SEC2_DEBUG: SM-RECONFIG GPCn OVR<-0xff STATUS 0x...->0x...`.
+Compare the new SM count with the fuse-plan value (must not exceed +4) and
+check that there are no Xid messages.
+
+Rollback: set `CmpReconfig=0` (or remove it) and cold-boot. Fuses and VBIOS
+are not changed.
+
+**Warning:** if `nvidia-smi` hangs or an Xid appears after enabling, revert
+`CmpReconfig=0` immediately and cold-boot. Do not retry.
 
 ## 8. Rollback
 
