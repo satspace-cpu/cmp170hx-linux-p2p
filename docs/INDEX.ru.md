@@ -22,7 +22,8 @@
 10. **Сравнить реализации и ограничения P2P** — [`P2P-ALTERNATIVE-PATHS.md`](P2P-ALTERNATIVE-PATHS.md) / [Русский](P2P-ALTERNATIVE-PATHS.ru.md)
 11. **Посмотреть измеренные результаты** — [`BENCHMARKS.md`](BENCHMARKS.md)
 12. **Решение проблем** — [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) · [RU](TROUBLESHOOTING.ru.md)
-13. **Сконвертированная A100 80GB PCIe (`20b5`): драйвер, гибрид и P2P** — [`A100-80GB-DRIVER.ru.md`](A100-80GB-DRIVER.ru.md) / [`A100-HYBRID-DRIVER.ru.md`](A100-HYBRID-DRIVER.ru.md) / [`P2P-A100.ru.md`](P2P-A100.ru.md) / [English](A100-80GB-DRIVER.md)
+13. **Как правильно тестировать P2P (проверка содержимого, SM remote read/write, пропускная способность)** — [`P2P-TESTING.ru.md`](P2P-TESTING.ru.md) / [English](P2P-TESTING.md)
+14. **Сконвертированная A100 80GB PCIe (`20b5`): драйвер, гибрид и P2P** — [`A100-80GB-DRIVER.ru.md`](A100-80GB-DRIVER.ru.md) / [`A100-HYBRID-DRIVER.ru.md`](A100-HYBRID-DRIVER.ru.md) / [`P2P-A100.ru.md`](P2P-A100.ru.md) / [English](A100-80GB-DRIVER.md)
 
 
 ## Перспективные направления / исследования
